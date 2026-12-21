@@ -338,7 +338,7 @@ function grab(src, w, h, mirror, W = 720, H = 960) {
   return c;
 }
 // soft skin: blend a blurred copy into skin-toned, low-detail areas (about 50%)
-function smooth(c, amount = .3) {
+function smooth(c, amount = .1) {
   const W = c.width, H = c.height, x = c.getContext('2d');
   const sm = document.createElement('canvas'); sm.width = Math.max(1, W >> 3); sm.height = Math.max(1, H >> 3);
   const sx = sm.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, sm.width, sm.height);
@@ -442,7 +442,7 @@ async function shoot() {
       for (const n of [5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
       $('count').textContent = '';
       if (flashOn) { $('flash').classList.add('on'); await sleep(140); }
-      shutter(); put(grab(v, v.videoWidth, v.videoHeight, true));
+      shutter(); put(smooth(grab(v, v.videoWidth, v.videoHeight, true)));
       if (flashOn) { setTimeout(() => $('flash').classList.remove('on'), 60); }
       else if (!reduce) { $('view').classList.add('snap'); setTimeout(() => $('view').classList.remove('snap'), 90); }
       drawSlots(); showStill();
@@ -460,7 +460,7 @@ async function shoot() {
 async function picked(file) {
   try {
     const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode();
-    put(grab(im, im.naturalWidth, im.naturalHeight, false)); URL.revokeObjectURL(url);
+    put(smooth(grab(im, im.naturalWidth, im.naturalHeight, false))); URL.revokeObjectURL(url);
     $('viewMsg').classList.add('hide');
     const prev = $('view').querySelector('img') || document.createElement('img'); prev.src = lastShot.toDataURL('image/jpeg', .8); prev.alt = ''; $('view').prepend(prev);
     drawSlots();
