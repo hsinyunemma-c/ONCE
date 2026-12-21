@@ -341,7 +341,7 @@ function grab(src, w, h, mirror, W = 720, H = 960) {
   return c;
 }
 // soft skin: blend a blurred copy into skin-toned, low-detail areas (about 50%)
-function smooth(c, amount = .5) {
+function smooth(c, amount = .3) {
   const W = c.width, H = c.height, x = c.getContext('2d');
   const sm = document.createElement('canvas'); sm.width = Math.max(1, W >> 3); sm.height = Math.max(1, H >> 3);
   const sx = sm.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, sm.width, sm.height);
