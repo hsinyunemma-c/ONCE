@@ -388,6 +388,7 @@ async function openCam() {
   const v = $('cam'); v.srcObject = stream; v.classList.remove('hide'); $('viewMsg').classList.add('hide');
   await v.play().catch(() => { });
   await sleep(300);
+  if (!$('booth').classList.contains('hide')) startLive();
 }
 // the camera did not open: say why and let the user try again, or use the phone camera instead
 function camProblem(e) {
@@ -418,8 +419,9 @@ function shotNo() { return redoIdx >= 0 ? redoIdx + 1 : shots.length; }
 function showStill() {
   const prev = $('view').querySelector('img') || document.createElement('img');
   prev.src = lastShot.toDataURL('image/jpeg', .85); prev.alt = 'The photo you just took'; prev.className = 'lastShot'; $('view').prepend(prev);
+  stopLoop(); $('liveFx').classList.add('hide');
 }
-function hideStill() { const im = $('view').querySelector('img.lastShot'); if (im) im.remove(); }
+function hideStill() { const im = $('view').querySelector('img.lastShot'); if (im) { im.remove(); if (!$('booth').classList.contains('hide')) startLive(); } }
 function ask() {
   $('note').textContent = `Photo ${shotNo()} of ${N}. Keep it or retake it?`;
   $('startBtn').parentElement.classList.add('hide'); $('confirmRow').classList.remove('hide');
@@ -580,7 +582,21 @@ function openFilters() {
 }
 $('fPrev').onclick = () => { if (shots.length > 1) { fIdx = (fIdx + 1) % shots.length; showPreview(); } };
 // photos are taken without a filter; the filter comes after
-function startLive() { stopLoop(); $('liveFx').classList.add('hide'); }
+// live preview with the same skin smoothing as the saved photo
+function startLive() {
+  stopLoop();
+  const cv = $('liveFx');
+  if (!stream || $('view').querySelector('img.lastShot')) { cv.classList.add('hide'); return; }
+  cv.width = 360; cv.height = 480; cv.classList.remove('hide');
+  const me = ++loopOn; let last = 0;
+  const step = t => {
+    if (me !== loopOn) return; raf(step);
+    if (t - last < 40) return; last = t;
+    const v = $('cam'); if (!v.videoWidth) return;
+    cv.getContext('2d').drawImage(smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height)), 0, 0);
+  };
+  raf(step);
+}
 let moving = false;
 $('useFilter').onclick = () => { finish(); };
 $('useFilter').addEventListener('touchend', e => { e.preventDefault(); finish(); });
