@@ -465,7 +465,7 @@ async function shoot() {
     let r;
     do {
       busy = true;
-      for (const n of [7, 6, 5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
+      for (const n of [5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
       $('count').textContent = '';
       if (flashOn) { $('flash').classList.add('on'); await sleep(140); }
       shutter(); put(smooth(grab(v, v.videoWidth, v.videoHeight, true)));
