@@ -379,7 +379,7 @@ function applyShape() {
 // mini strips on the shape cards follow the photo count
 function drawShapeCards() {
   document.querySelectorAll('.shp').forEach(b => {
-    const r = SHAPES[b.dataset.shape].r, mw = 26, mh = Math.round(mw * r);
+    const r = SHAPES[b.dataset.shape].r, mw = Math.floor(Math.min(28, (84 - (N - 1) * 3 - 6) / (N * r))), mh = Math.round(mw * r);
     const m = b.querySelector('.mini'); m.style.setProperty('--mw', mw + 'px'); m.style.setProperty('--mh', mh + 'px');
     m.innerHTML = '<s></s>'.repeat(N);
   });
