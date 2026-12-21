@@ -23,7 +23,7 @@ main{max-width:440px;margin:0 auto;padding:12px 16px 32px}
 .view{position:relative;aspect-ratio:3/4;width:min(100%,calc(68svh * .75));margin:0 auto;border-radius:12px;overflow:hidden;background:#3B2A20}
 .view video,.view img{width:100%;height:100%;object-fit:cover;display:block}
 .view video{transform:scaleX(-1)}
-.view .msg{position:absolute;inset:0;display:grid;place-items:center;color:#F2E7D5;text-align:center;padding:24px;font-size:14px;letter-spacing:.03em;opacity:.85}
+.view .msg{position:absolute;inset:0;z-index:2;background:rgba(59,42,32,.6);display:grid;place-items:center;color:#F2E7D5;text-align:center;padding:24px;font-size:14px;letter-spacing:.03em;opacity:.85}
 .count{position:absolute;inset:0;display:grid;place-items:center;font:700 120px Fraunces,Georgia,serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.4);pointer-events:none}
 .flash{position:fixed;inset:0;z-index:30;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
 .flash.on{opacity:1;transition:none}
@@ -119,7 +119,19 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
 #landing.opening .start,#landing.opening .tag,#landing.entering .brand{opacity:0}
 #modes.enter{animation:modesIn .6s ease both}
 @keyframes modesIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-#app.hide,header.hide,#modes.hide{display:none}
+#app.hide,header.hide,#modes.hide,#countScreen.hide{display:none}
+#countScreen{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:26px;padding:28px 16px 40px;text-align:center;animation:modesIn .6s ease both}
+#countScreen h2{margin:0;white-space:nowrap;font:700 clamp(18px,6vw,32px)/1.1 'Playfair Display',Georgia,serif;color:light-dark(#2a1c15,#f4e7cf)}
+.cntRow{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.cnt{width:104px;display:grid;justify-items:center;gap:6px;padding:18px 10px 16px;border-radius:18px;background:#3b2a21;border:2px solid #c9a26a;color:#f4e7cf;cursor:pointer;font:inherit;box-shadow:0 8px 20px rgba(42,28,21,.22)}
+.cnt:hover{background:#2a1c15}.cnt:focus-visible{outline:3px solid #c9a26a;outline-offset:3px}
+.cnt b{font:700 30px/1 'Playfair Display',Georgia,serif;color:#e8cf9b}
+.cnt span{font-size:13px;letter-spacing:.08em;opacity:.9}
+.cnt .mini{display:grid;gap:3px;width:22px;padding:3px;background:#F2E7D5;border-radius:2px}
+.cnt .mini s{display:block;height:12px;background:#7B5E4A;text-decoration:none}
+#filters .view{width:min(100%,calc(50svh * .75),320px)}
+#filters .count,#filters .flashBtn{display:none}
+.fPrev{display:none!important}
 #modes{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:16px;padding:28px 16px 40px;text-align:center}
 #modes h2{margin:0;white-space:nowrap;font:700 clamp(18px,6vw,32px)/1.1 'Playfair Display',Georgia,serif;color:light-dark(#2a1c15,#f4e7cf)}
 #modes .sub{margin:0 0 6px;color:light-dark(#5a4034,#e9d6c4)}
@@ -249,6 +261,14 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
 <button class="mode" id="modeApart"><b>Always together</b><span>Friends far away can still end up on one strip.</span><i class="soon">Coming soon</i></button>
 <p id="soonNote" aria-live="polite"></p>
 </section>
+<section id="countScreen" class="hide" aria-labelledby="countTitle">
+<h2 id="countTitle">How many photos?</h2>
+<div class="cntRow">
+<button class="cnt" type="button" data-n="2"><i class="mini" aria-hidden="true"><s></s><s></s></i><b>2</b><span>photos</span></button>
+<button class="cnt" type="button" data-n="3"><i class="mini" aria-hidden="true"><s></s><s></s><s></s></i><b>3</b><span>photos</span></button>
+<button class="cnt" type="button" data-n="4"><i class="mini" aria-hidden="true"><s></s><s></s><s></s><s></s></i><b>4</b><span>photos</span></button>
+</div>
+</section>
 <header class="hide" id="topBar"><h1>Once</h1><p>Take 2, 3 or 4 photos and keep today.</p></header>
 <main id="app" class="hide">
   <section class="booth" id="booth">
@@ -261,11 +281,6 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
       <div class="flash" id="flash"></div>
     </div>
     <div class="row hide" id="camHelp"><button class="main" id="camRetry" type="button">Try again</button><button id="camPhone" type="button">Use phone camera</button></div>
-    <div class="count-pick" role="radiogroup" aria-label="Number of photos">
-      <label><input type="radio" name="n" value="2"><span>2 photos</span></label>
-      <label><input type="radio" name="n" value="3" checked><span>3 photos</span></label>
-      <label><input type="radio" name="n" value="4"><span>4 photos</span></label>
-    </div>
     <div class="slots" id="slots"></div>
     <div class="row">
       <button class="main" id="startBtn">Start</button>
@@ -283,6 +298,7 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
     <div class="fPrev" id="fPrev"><canvas id="fCanvas" width="360" height="480" role="img" aria-label="All your photos with the chosen filter"></canvas><span class="fCount" id="fCount"></span></div>
     <div class="fList" id="fList" role="radiogroup" aria-label="Filters"></div>
     <div class="row"><button class="start" id="useFilter">Use this filter</button></div>
+    <p class="note" id="fNote"></p>
   </section>
   <section class="result hide" id="result">
     <div class="resWrap">
@@ -388,7 +404,7 @@ async function openCam() {
   const v = $('cam'); v.srcObject = stream; v.classList.remove('hide'); $('viewMsg').classList.add('hide');
   await v.play().catch(() => { });
   await sleep(300);
-  if (!$('booth').classList.contains('hide')) startLive();
+  if (!$('booth').classList.contains('hide') || !$('filters').classList.contains('hide')) startLive();
 }
 // the camera did not open: say why and let the user try again, or use the phone camera instead
 function camProblem(e) {
@@ -424,6 +440,7 @@ function showStill() {
 function hideStill() { const im = $('view').querySelector('img.lastShot'); if (im) { im.remove(); if (!$('booth').classList.contains('hide')) startLive(); } }
 function ask() {
   $('note').textContent = `Photo ${shotNo()} of ${N}. Keep it or retake it?`;
+  $('confirmBtn').textContent = redoIdx < 0 && shotNo() < N ? 'Next' : 'Confirm';
   $('startBtn').parentElement.classList.add('hide'); $('confirmRow').classList.remove('hide');
   return new Promise(r => { pending = r; });
 }
@@ -441,7 +458,7 @@ async function shoot() {
     let r;
     do {
       busy = true;
-      for (const n of [5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
+      for (const n of [7, 6, 5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
       $('count').textContent = '';
       if (flashOn) { $('flash').classList.add('on'); await sleep(140); }
       shutter(); put(smooth(grab(v, v.videoWidth, v.videoHeight, true)));
@@ -457,7 +474,7 @@ async function shoot() {
   }
   busy = false; $('startBtn').disabled = false; $('startBtn').textContent = 'Start';
   if (redoIdx >= 0) { redoDone(); return; }
-  fPick = 'original'; openFilters();
+  finish();
 }
 async function picked(file) {
   try {
@@ -470,7 +487,7 @@ async function picked(file) {
     if (r === 'cancel') return;
     if (r === 'again') { unput(); drawSlots(); const im = $('view').querySelector('img'); if (im) { const prevShot = redoIdx >= 0 ? null : shots[shots.length - 1]; if (prevShot) im.src = prevShot.toDataURL('image/jpeg', .8); else { im.remove(); $('viewMsg').classList.remove('hide'); } } return; }
     if (redoIdx >= 0) { redoDone(); return; }
-    if (shots.length >= N) { fPick = 'original'; openFilters(); }
+    if (shots.length >= N) finish();
   } catch (e) { $('note').textContent = 'That photo couldn’t be read. Try another one.'; }
 }
 function heart(x, cx, cy, s) {
@@ -573,39 +590,69 @@ function showPreview() {
 }
 
 function buildThumbs() {
-  $('fList').innerHTML = FILTERS.map(f => `<button class="fItem" type="button" role="radio" aria-checked="${f.id === fPick}" data-f="${f.id}"><img alt="" src="${applyFilter(shots[0], f, 96, 128).toDataURL('image/jpeg', .8)}"><span>${f.name}</span></button>`).join('');
+  const src = liveFrame(96, 128);
+  $('fList').innerHTML = FILTERS.map(f => `<button class="fItem" type="button" role="radio" aria-checked="${f.id === fPick}" data-f="${f.id}"><img alt="" src="${applyFilter(src, f, 96, 128).toDataURL('image/jpeg', .8)}"><span>${f.name}</span></button>`).join('');
   $('fList').querySelectorAll('.fItem').forEach(b => b.onclick = () => pickFilter(b.dataset.f));
 }
 function pickFilter(id) {
   fPick = id;
   $('fList').querySelectorAll('.fItem').forEach(b => b.setAttribute('aria-checked', b.dataset.f === id));
-  showPreview();
+  liveDrawn = '';
+}
+// the camera view moves between the filter page and the shooting page
+function placeView(where) {
+  const v = $('view'), h = $('camHelp');
+  if (where === 'filters') { const r = $('filters').querySelector('.rule'); if (v.previousElementSibling !== r) r.after(v, h); }
+  else if ($('booth').firstElementChild !== v) { $('booth').prepend(v, h); }
+  try { const pp = $('cam').play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { }
+}
+function liveFrame(w, h) {
+  const v = $('cam');
+  if (stream && v.videoWidth) return smooth(grab(v, v.videoWidth, v.videoHeight, true, w, h));
+  return sampleImg();
 }
 function openFilters() {
-  stopLoop(); $('liveFx').classList.add('hide');
+  if (pending) answer('cancel');
+  stopLoop(); hideStill(); endConfirm();
   $('booth').classList.add('hide'); $('result').classList.add('hide'); $('filters').classList.remove('hide');
-  fIdx = 0; buildThumbs(); pickFilter(fPick);
+  placeView('filters');
+  buildThumbs(); pickFilter(fPick); startLive();
   window.scrollTo(0, 0);
 }
+async function enterCamera() {
+  $('modes').classList.add('hide'); $('countScreen').classList.add('hide');
+  $('topBar').classList.remove('hide'); $('app').classList.remove('hide');
+  audioReady(); shots.length = 0; drawSlots(); openFilters();
+  if (!stream && !fallback) {
+    $('viewMsg').textContent = 'Opening the camera…'; $('viewMsg').classList.remove('hide');
+    try { await openCam(); setTimeout(buildThumbs, 400); } catch (e) { camProblem(e); startLive(); }
+  }
+}
 // photos are taken without a filter; the filter comes after
-// live preview with the same skin smoothing as the saved photo
+// live preview: the chosen filter and the same skin smoothing as the saved photo
+let liveDrawn = '';
 function startLive() {
   stopLoop();
-  const cv = $('liveFx');
-  if (!stream || $('view').querySelector('img.lastShot')) { cv.classList.add('hide'); return; }
-  cv.width = 360; cv.height = 480; cv.classList.remove('hide');
+  const cv = $('liveFx'), onFilters = !$('filters').classList.contains('hide');
+  if ((!stream && !onFilters) || $('view').querySelector('img.lastShot')) { cv.classList.add('hide'); return; }
+  cv.width = 270; cv.height = 360; cv.classList.remove('hide'); liveDrawn = '';
   const me = ++loopOn; let last = 0;
   const step = t => {
     if (me !== loopOn) return; raf(step);
-    if (t - last < 40) return; last = t;
-    const v = $('cam'); if (!v.videoWidth) return;
-    cv.getContext('2d').drawImage(smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height)), 0, 0);
+    if (t - last < 50) return; last = t;
+    const v = $('cam'); let src;
+    if (stream && v.videoWidth) src = smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height));
+    else if (!stream) { if (liveDrawn === fPick) return; liveDrawn = fPick; src = sampleImg(); }
+    else return;
+    cv.getContext('2d').drawImage(applyFilter(src, fById(fPick), cv.width, cv.height), 0, 0);
   };
   raf(step);
 }
 let moving = false;
-$('useFilter').onclick = () => { finish(); };
-$('useFilter').addEventListener('touchend', e => { e.preventDefault(); finish(); });
+function goShoot() {
+  $('filters').classList.add('hide'); placeView('booth'); reset();
+}
+$('useFilter').onclick = goShoot;
 const FRAMES = [
   { id: 'burgundy', name: 'Burgundy' },
   { id: 'doodle', name: 'Black doodle' },
@@ -785,7 +832,7 @@ async function finish() {
     stopLoop(); $('liveFx').classList.add('hide');
     makeStrip(true);
   } catch (e) {
-    $('fCount').textContent = 'Something went wrong. Tap Use this filter again.';
+    $('note').textContent = 'Something went wrong making your strip. Tap Retake to try again.';
   } finally {
     finishing = false; btn.disabled = false; btn.textContent = 'Use this filter';
   }
@@ -858,12 +905,13 @@ function reset() {
   redoIdx = -1; redoOld = null;
   $('confirmRow').classList.add('hide'); $('startBtn').parentElement.classList.remove('hide'); hideStill();
   shots.length = 0; blob = null; drawSlots(); $('result').classList.add('hide'); $('filters').classList.add('hide'); $('booth').classList.remove('hide'); $('note').textContent = '';
+  placeView('booth');
   const im = $('view').querySelector('img'); if (im) im.remove();
   if (fallback) { $('viewMsg').classList.remove('hide'); }
   startLive();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-document.querySelectorAll('input[name=n]').forEach(r => r.onchange = () => { if (busy) return; N = +r.value; reset(); });
+document.querySelectorAll('.cnt').forEach(b => b.onclick = () => { N = +b.dataset.n; enterCamera(); });
 $('letsStart').onclick = async () => {
   const b = $('letsStart'); if (b.disabled) return; b.disabled = true;
   const l = $('landing'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -873,28 +921,33 @@ $('letsStart').onclick = async () => {
   const m = $('modes'); m.classList.remove('hide'); m.classList.add('enter'); window.scrollTo(0, 0);
   $('backBtn').classList.remove('hide');
 };
-$('modeBooth').onclick = async () => {
-  $('modes').classList.add('hide'); $('topBar').classList.remove('hide'); $('app').classList.remove('hide'); window.scrollTo(0, 0);
-  audioReady(); reset();
-  if (!stream && !fallback) { $('viewMsg').textContent = 'Opening the camera…'; $('viewMsg').classList.remove('hide'); try { await openCam(); } catch (e) { camProblem(e); } }
+$('modeBooth').onclick = () => {
+  $('modes').classList.add('hide'); const c = $('countScreen'); c.classList.remove('hide'); window.scrollTo(0, 0);
 };
+function stopCamera() {
+  stopLoop();
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  const v = $('cam'); v.srcObject = null; v.classList.add('hide'); $('liveFx').classList.add('hide');
+  $('viewMsg').textContent = 'Opening the camera…'; $('viewMsg').classList.remove('hide'); $('camHelp').classList.add('hide');
+  if (fallback) { fallback = false; $('startBtn').classList.remove('hide'); $('pickLbl').classList.add('hide'); $('flashBtn').classList.remove('hide'); }
+}
 $('backBtn').onclick = () => {
   if (busy || moving || finishing) return;
   const shown = id => !$(id).classList.contains('hide');
   if (shown('app') && redoIdx >= 0) {
     cancelRedo();
   } else if (shown('app') && shown('result')) {
-    openFilters();
-  } else if (shown('app') && shown('filters')) {
     reset();
+  } else if (shown('app') && shown('booth')) {
+    if (pending) answer('cancel');
+    shots.length = 0; drawSlots(); openFilters();
   } else if (shown('app')) {
-    stopLoop();
-    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    const v = $('cam'); v.srcObject = null; v.classList.add('hide'); $('viewMsg').textContent = 'Opening the camera…'; $('viewMsg').classList.remove('hide');
-    $('startBtn').textContent = 'Start'; reset(); fPick = 'original';
-    $('camHelp').classList.add('hide');
-    if (fallback) { fallback = false; $('startBtn').classList.remove('hide'); $('pickLbl').classList.add('hide'); $('flashBtn').classList.remove('hide'); }
+    if (pending) answer('cancel');
+    stopCamera(); reset(); $('booth').classList.add('hide');
     $('app').classList.add('hide'); $('topBar').classList.add('hide');
+    $('countScreen').classList.remove('hide');
+  } else if (shown('countScreen')) {
+    $('countScreen').classList.add('hide');
     const m = $('modes'); m.classList.remove('hide', 'enter'); void m.offsetWidth; m.classList.add('enter');
   } else {
     $('modes').classList.add('hide'); $('soonNote').textContent = '';
