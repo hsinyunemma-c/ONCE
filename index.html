@@ -23,7 +23,7 @@ main{max-width:440px;margin:0 auto;padding:12px 16px 32px}
 .view{position:relative;aspect-ratio:3/4;width:min(100%,calc(68svh * .75));margin:0 auto;border-radius:12px;overflow:hidden;background:#3B2A20}
 .view video,.view img{width:100%;height:100%;object-fit:cover;display:block}
 .view video{transform:scaleX(-1)}
-.view .camSoft{position:absolute;inset:0;filter:blur(5px) brightness(1.06);opacity:.3;pointer-events:none}
+.view .camSoft{position:absolute;inset:0;filter:blur(6px) brightness(1.1);opacity:.35;pointer-events:none}
 #cam.hide+.camSoft{display:none}
 .view .msg{position:absolute;inset:0;display:grid;place-items:center;color:#F2E7D5;text-align:center;padding:24px;font-size:14px;letter-spacing:.03em;opacity:.85}
 .count{position:absolute;inset:0;display:grid;place-items:center;font:700 120px Fraunces,Georgia,serif;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.4);pointer-events:none}
@@ -341,7 +341,7 @@ function grab(src, w, h, mirror, W = 720, H = 960) {
   return c;
 }
 // soft skin: blend a blurred copy into skin-toned, low-detail areas (about 50%)
-function smooth(c, amount = .3) {
+function smooth(c, amount = .5) {
   const W = c.width, H = c.height, x = c.getContext('2d');
   const sm = document.createElement('canvas'); sm.width = Math.max(1, W >> 3); sm.height = Math.max(1, H >> 3);
   const sx = sm.getContext('2d'); sx.imageSmoothingQuality = 'high'; sx.drawImage(c, 0, 0, sm.width, sm.height);
@@ -357,6 +357,27 @@ function smooth(c, amount = .3) {
     d[i] = r + (b[i] - r) * k; d[i + 1] = g + (b[i + 1] - g) * k; d[i + 2] = bb + (b[i + 2] - bb) * k;
   }
   x.putImageData(a, 0, 0);
+  return c;
+}
+// beauty: brighter, more even skin with a soft rosy glow (skin pixels only)
+function beauty(c, amount = .3) {
+  const W = c.width, H = c.height, x = c.getContext('2d');
+  const a = x.getImageData(0, 0, W, H), d = a.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const skin = r > 70 && g > 35 && b > 20 && r > g && r > b && r - Math.min(g, b) > 12 && Math.abs(r - g) > 8;
+    if (!skin) continue;
+    const k = amount;
+    // lift toward a light, even tone, keeping a touch of pink
+    d[i] = r + (255 - r) * .30 * k;
+    d[i + 1] = g + (240 - g) * .30 * k;
+    d[i + 2] = b + (236 - b) * .30 * k;
+  }
+  x.putImageData(a, 0, 0);
+  // soft glow over the whole photo
+  const gl = document.createElement('canvas'); gl.width = W >> 2; gl.height = H >> 2;
+  gl.getContext('2d').drawImage(c, 0, 0, gl.width, gl.height);
+  x.save(); x.globalAlpha = .18 * amount / .3; x.globalCompositeOperation = 'screen'; x.drawImage(gl, 0, 0, W, H); x.restore();
   return c;
 }
 async function openCam() {
@@ -425,7 +446,7 @@ async function shoot() {
       for (const n of [7, 6, 5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
       $('count').textContent = '';
       if (flashOn) { $('flash').classList.add('on'); await sleep(140); }
-      shutter(); put(smooth(grab(v, v.videoWidth, v.videoHeight, true)));
+      shutter(); put(beauty(smooth(grab(v, v.videoWidth, v.videoHeight, true))));
       if (flashOn) { setTimeout(() => $('flash').classList.remove('on'), 60); }
       else if (!reduce) { $('view').classList.add('snap'); setTimeout(() => $('view').classList.remove('snap'), 90); }
       drawSlots(); showStill();
@@ -443,7 +464,7 @@ async function shoot() {
 async function picked(file) {
   try {
     const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode();
-    put(smooth(grab(im, im.naturalWidth, im.naturalHeight, false))); URL.revokeObjectURL(url);
+    put(beauty(smooth(grab(im, im.naturalWidth, im.naturalHeight, false)))); URL.revokeObjectURL(url);
     $('viewMsg').classList.add('hide');
     const prev = $('view').querySelector('img') || document.createElement('img'); prev.src = lastShot.toDataURL('image/jpeg', .8); prev.alt = ''; $('view').prepend(prev);
     drawSlots();
