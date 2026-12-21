@@ -53,8 +53,8 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 .result{display:grid;gap:14px;justify-items:center;margin-top:18px}
 .filters{display:grid;gap:14px;justify-items:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 12px 18px;box-shadow:0 14px 40px rgba(59,42,32,.12)}
 .filters h2{margin:0;font:700 20px 'Playfair Display',Georgia,serif;letter-spacing:.06em;color:var(--choc)}
-.fPrev{position:relative;width:min(100%,calc(52svh * .75),300px);aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:#3B2A20;cursor:pointer;padding:0;border:0;min-height:0}
-.fPrev canvas{width:100%;height:100%;display:block}
+.fPrev{position:relative;width:min(100%,calc(52svh * .75),300px);border-radius:10px;overflow:hidden;background:#3B2A20;padding:0;border:0;min-height:0}
+.fPrev canvas{width:100%;height:auto;display:block}
 .liveFx{position:absolute;inset:0;width:100%;height:100%;display:block}
 .liveFx.hide{display:none}
 .filters .rule{display:block;width:44px;height:1px;background:#A67C52;margin-top:-6px}
@@ -280,7 +280,7 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
   </section>
   <section class="filters hide" id="filters" aria-labelledby="fTitle">
     <h2 id="fTitle">Pick a filter</h2><i class="rule" aria-hidden="true"></i>
-    <div class="fPrev" id="fPrev"><canvas id="fCanvas" width="360" height="480" role="img" aria-label="Your photo with the chosen filter. Tap to see the next photo."></canvas><span class="fCount" id="fCount"></span></div>
+    <div class="fPrev" id="fPrev"><canvas id="fCanvas" width="360" height="480" role="img" aria-label="All your photos with the chosen filter"></canvas><span class="fCount" id="fCount"></span></div>
     <div class="fList" id="fList" role="radiogroup" aria-label="Filters"></div>
     <div class="row"><button class="start" id="useFilter">Use this filter</button></div>
   </section>
@@ -561,10 +561,17 @@ function liveMode() { return !!(stream && $('cam').videoWidth); }
 let fIdx = 0;
 function showPreview() {
   if (!shots.length) return;
-  const cv = $('fCanvas');
-  cv.getContext('2d').drawImage(applyFilter(shots[fIdx], fById(fPick), cv.width, cv.height), 0, 0);
-  $('fCount').textContent = shots.length > 1 ? `${fIdx + 1} / ${shots.length} · tap to see the next` : '';
+  const cv = $('fCanvas'), n = shots.length, cw = 300, ch = 400, gap = 10, pad = 10;
+  const W = cw + pad * 2, H = n * ch + (n - 1) * gap + pad * 2;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const x = cv.getContext('2d'); x.fillStyle = '#3B2A20'; x.fillRect(0, 0, W, H);
+  const f = fById(fPick);
+  shots.forEach((sh, i) => x.drawImage(applyFilter(sh, f, cw, ch), pad, pad + i * (ch + gap)));
+  // fit the whole stack on screen where it can, but never narrower than 160px
+  $('fPrev').style.width = `min(100%, max(160px, ${(W / H * 70).toFixed(2)}svh), 300px)`;
+  $('fCount').textContent = '';
 }
+
 function buildThumbs() {
   $('fList').innerHTML = FILTERS.map(f => `<button class="fItem" type="button" role="radio" aria-checked="${f.id === fPick}" data-f="${f.id}"><img alt="" src="${applyFilter(shots[0], f, 96, 128).toDataURL('image/jpeg', .8)}"><span>${f.name}</span></button>`).join('');
   $('fList').querySelectorAll('.fItem').forEach(b => b.onclick = () => pickFilter(b.dataset.f));
@@ -580,7 +587,6 @@ function openFilters() {
   fIdx = 0; buildThumbs(); pickFilter(fPick);
   window.scrollTo(0, 0);
 }
-$('fPrev').onclick = () => { if (shots.length > 1) { fIdx = (fIdx + 1) % shots.length; showPreview(); } };
 // photos are taken without a filter; the filter comes after
 // live preview with the same skin smoothing as the saved photo
 function startLive() {
