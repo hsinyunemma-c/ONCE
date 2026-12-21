@@ -76,11 +76,15 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 @media (min-width:720px){.resWrap{grid-template-columns:auto minmax(0,440px);justify-content:center;align-items:start;gap:44px}}
 .panel{width:100%;max-width:440px;display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px 20px;box-shadow:0 10px 26px rgba(59,42,32,.10)}
 .pLabel{margin:4px 0 0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
-.frRow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:8px 6px 12px;-webkit-overflow-scrolling:touch}
+.frGroups{display:grid;gap:22px;width:100%}
+.frGroup{display:grid;gap:10px}
+.frGroup h3{margin:0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
+.frGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;justify-items:center;align-items:start}
+.frUse{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--card) 35%);width:100%}
 .redoRow button{min-width:52px;padding:0 16px!important}
 button.quiet{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
-.frItem{flex:none;scroll-snap-align:center;padding:0!important;border:0!important;background:none!important;min-height:0!important;border-radius:8px!important;position:relative}
-.frItem img{height:150px;width:auto;display:block;border-radius:6px;box-shadow:0 8px 24px rgba(59,42,32,.22);outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s}
+.frItem{width:100%;display:grid!important;justify-items:center;padding:0!important;border:0!important;background:none!important;min-height:0!important;border-radius:8px!important;position:relative}
+.frItem img{width:min(100%,96px);height:auto;display:block;border-radius:6px;box-shadow:0 8px 24px rgba(59,42,32,.22);outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s}
 .frItem[aria-checked=true] img{outline-color:var(--choc)}
 .frUseOld{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);width:100%;justify-content:center}
 .printer{display:grid;justify-items:center;gap:0}
@@ -300,6 +304,11 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
     <div class="row"><button class="start" id="useFilter">Use this filter</button></div>
     <p class="note" id="fNote"></p>
   </section>
+  <section class="filters frames hide" id="frames" aria-labelledby="frTitle">
+    <h2 id="frTitle">Pick a frame</h2><i class="rule" aria-hidden="true"></i>
+    <div class="frGroups" id="frGroups" role="radiogroup" aria-labelledby="frTitle"></div>
+    <div class="row frUse"><button class="start" id="useFrame">Use this frame</button></div>
+  </section>
   <section class="result hide" id="result">
     <div class="resWrap">
       <div class="printer" id="printer">
@@ -311,8 +320,6 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
         <p class="pMsg" id="pMsg" aria-live="polite">Printing your strip…</p>
       </div>
       <div class="panel pAfter" id="panel">
-        <p class="pLabel" id="frLabel">Frame</p>
-        <div class="frRow" id="frRow" role="radiogroup" aria-labelledby="frLabel"></div>
         <div class="row"><button class="main" id="saveBtn">Save the strip</button><button id="shareBtn">Share</button></div>
         <p class="note" id="saveNote" aria-live="polite"></p>
         <p class="pLabel">Redo one photo</p>
@@ -668,6 +675,13 @@ const FRAMES = [
   { id: 'mauve', name: 'Mauve sticker' }
 ];
 let frPick = 'burgundy', fImgs = [];
+// frames that look alike sit together
+const FRAME_GROUPS = [
+  { name: 'Classic', ids: ['burgundy', 'gold', 'ivory'] },
+  { name: 'Film', ids: ['film', 'times', 'denim'] },
+  { name: 'Doodle', ids: ['doodle', 'sticker', 'mauve'] },
+  { name: 'Pattern', ids: ['candy', 'butter', 'gingham'] }
+];
 const PASTEL = ['#f7c7d4', '#f9e3a3', '#bfe0f2', '#d9c8f0', '#c8ecd2'];
 function swirl(x, cx, cy, r, col) {
   x.strokeStyle = col; x.lineWidth = r * .22; x.lineCap = 'round'; x.beginPath();
@@ -803,17 +817,27 @@ function buildStrip(imgs, frame) {
 }
 function pickFrame(id) {
   frPick = id;
-  $('frRow').querySelectorAll('.frItem').forEach(b => b.setAttribute('aria-checked', b.dataset.fr === id));
-  if (!$('result').classList.contains('hide')) makeStrip(false);
+  $('frGroups').querySelectorAll('.frItem').forEach(b => b.setAttribute('aria-checked', b.dataset.fr === id));
 }
 async function buildFrameRow() {
   const small = fImgs.map(s => { const c = document.createElement('canvas'); c.width = 300; c.height = 400; c.getContext('2d').drawImage(s, 0, 0, 300, 400); return c; });
+  const byId = Object.fromEntries(FRAMES.map(f => [f.id, f]));
   let html = '';
-  for (const fr of FRAMES) { html += `<button class="frItem" type="button" role="radio" aria-checked="false" aria-label="${fr.name}" data-fr="${fr.id}"><img alt="" src="${buildStrip(small, fr.id).toDataURL('image/jpeg', .85)}"></button>`; await sleep(0); }
-  $('frRow').innerHTML = html;
-  $('frRow').querySelectorAll('.frItem').forEach(b => b.onclick = () => pickFrame(b.dataset.fr));
-  $('frRow').querySelectorAll('.frItem').forEach(b => b.setAttribute('aria-checked', b.dataset.fr === frPick));
+  for (const g of FRAME_GROUPS) {
+    html += `<div class="frGroup"><h3>${g.name}</h3><div class="frGrid">`;
+    for (const id of g.ids) { const fr = byId[id]; if (!fr) continue; html += `<button class="frItem" type="button" role="radio" aria-checked="false" aria-label="${fr.name}" data-fr="${fr.id}"><img alt="" src="${buildStrip(small, fr.id).toDataURL('image/jpeg', .85)}"></button>`; await sleep(0); }
+    html += '</div></div>';
+  }
+  $('frGroups').innerHTML = html;
+  $('frGroups').querySelectorAll('.frItem').forEach(b => b.onclick = () => pickFrame(b.dataset.fr));
+  pickFrame(frPick);
 }
+function openFrames() {
+  stopLoop(); $('liveFx').classList.add('hide');
+  $('booth').classList.add('hide'); $('filters').classList.add('hide'); $('result').classList.add('hide'); $('frames').classList.remove('hide');
+  window.scrollTo(0, 0);
+}
+$('useFrame').onclick = () => { $('frames').classList.add('hide'); makeStrip(true); };
 function buildRedo() {
   $('redoRow').innerHTML = shots.map((_, i) => `<button type="button" data-i="${i}" aria-label="Redo photo ${i + 1}">${i + 1}</button>`).join('');
   $('redoRow').querySelectorAll('button').forEach(b => b.onclick = () => redo(+b.dataset.i));
@@ -829,8 +853,7 @@ async function finish() {
     for (const sh of shots) { fImgs.push(applyFilter(sh, f, sh.width, sh.height)); await sleep(0); }
     await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"')]).catch(() => { }), sleep(1200)]);
     await buildFrameRow(); buildRedo();
-    stopLoop(); $('liveFx').classList.add('hide');
-    makeStrip(true);
+    openFrames();
   } catch (e) {
     $('note').textContent = 'Something went wrong making your strip. Tap Retake to try again.';
   } finally {
@@ -850,7 +873,7 @@ function makeStrip(print) {
       pr._t = setTimeout(() => { pr.classList.remove('printing'); pr.classList.add('printed'); $('pMsg').textContent = 'Here it is.'; }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3300);
     };
     img.src = URL.createObjectURL(b);
-    $('filters').classList.add('hide'); $('booth').classList.add('hide'); $('result').classList.remove('hide');
+    $('filters').classList.add('hide'); $('booth').classList.add('hide'); $('frames').classList.add('hide'); $('result').classList.remove('hide');
     if (print) window.scrollTo({ top: 0, behavior: 'smooth' });
   }, 'image/png');
 }
@@ -904,7 +927,7 @@ function reset() {
   if (pending) answer('cancel');
   redoIdx = -1; redoOld = null;
   $('confirmRow').classList.add('hide'); $('startBtn').parentElement.classList.remove('hide'); hideStill();
-  shots.length = 0; blob = null; drawSlots(); $('result').classList.add('hide'); $('filters').classList.add('hide'); $('booth').classList.remove('hide'); $('note').textContent = '';
+  shots.length = 0; blob = null; drawSlots(); $('result').classList.add('hide'); $('filters').classList.add('hide'); $('frames').classList.add('hide'); $('booth').classList.remove('hide'); $('note').textContent = '';
   placeView('booth');
   const im = $('view').querySelector('img'); if (im) im.remove();
   if (fallback) { $('viewMsg').classList.remove('hide'); }
@@ -937,6 +960,8 @@ $('backBtn').onclick = () => {
   if (shown('app') && redoIdx >= 0) {
     cancelRedo();
   } else if (shown('app') && shown('result')) {
+    openFrames();
+  } else if (shown('app') && shown('frames')) {
     reset();
   } else if (shown('app') && shown('booth')) {
     if (pending) answer('cancel');
