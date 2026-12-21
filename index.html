@@ -77,6 +77,29 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 .panel{width:100%;max-width:440px;display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 16px 20px;box-shadow:0 10px 26px rgba(59,42,32,.10)}
 .pLabel{margin:4px 0 0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
 .frGroups{display:grid;gap:22px;width:100%}
+.pAsk{margin:0;text-align:center;font:700 19px/1.3 'Playfair Display',Georgia,serif;color:var(--choc)}
+.noteAsk,.saveBlock{display:grid;gap:10px}.saveBlock.hide,.noteAsk.hide{display:none}
+.pcGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;width:100%;justify-items:center;align-items:end}
+.pcItem{display:grid!important;gap:6px;justify-items:center;padding:6px!important;border:0!important;background:none!important;min-height:0!important;border-radius:10px!important;color:var(--wine)!important;font-size:12px!important;font-weight:600;letter-spacing:.04em}
+.pcItem img{width:min(100%,104px);height:auto;display:block;border-radius:4px;outline:2px solid transparent;outline-offset:4px;transition:outline-color .15s}
+.pcItem.wrapItem img{box-shadow:0 6px 16px rgba(59,42,32,.2)}
+.pcItem[aria-checked=true] img{outline-color:var(--choc)}
+.pcItem[aria-checked=true]{color:var(--choc)!important}
+.pcStage{position:relative;width:100%;display:grid;place-items:center;min-height:min(120vw,560px)}
+.pcBg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:.9}
+.qaBox{position:relative;width:min(74%,300px);aspect-ratio:3/4.2;display:grid;grid-template-rows:auto 1fr auto;background:#FAF7F0;border-radius:18px;overflow:hidden;box-shadow:0 18px 40px rgba(59,42,32,.28);border:1px solid #D1B89A}
+.qaQ{background:#3B2A20;color:#F2E7D5;padding:14px 16px;text-align:center;font:700 16px/1.3 'Playfair Display',Georgia,serif;letter-spacing:.03em}
+.qaBox textarea{width:100%;border:0;resize:none;padding:14px 16px;font:16px/1.55 'Playfair Display','Noto Serif TC',Georgia,serif;color:#3B2A20;background:transparent;outline:none}
+.qaCount{margin:0;padding:6px 14px 10px;font-size:12px;text-align:right;color:#7B5E4A}.qaCount.over{color:#a3242f;font-weight:700}
+.pcPrev{display:flex;gap:12px;justify-content:center;align-items:center;width:100%}
+.pcPrev figure{margin:0;display:grid;gap:4px;justify-items:center;flex:1}
+.pcPrev img{width:100%;max-width:200px;height:auto}
+.pcPrev figcaption{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--wine)}
+.swRow{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.sw{width:34px;height:34px;min-height:0!important;padding:0!important;border-radius:50%!important;background:var(--c)!important;border:1px solid rgba(59,42,32,.25)!important;box-shadow:inset 0 0 0 3px #FAF7F0}
+.sw[aria-checked=true]{outline:2px solid var(--choc);outline-offset:2px}
+.wrapCv{width:min(100%,calc(62svh * .6667),420px);height:auto;border-radius:14px;display:block}
+#wrapDone .panel{max-width:420px}
 .frGroup{display:grid;gap:10px}
 .frGroup h3{margin:0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
 .frGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;justify-items:center;align-items:start}
@@ -334,12 +357,63 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
         <p class="pMsg" id="pMsg" aria-live="polite">Printing your strip…</p>
       </div>
       <div class="panel pAfter" id="panel">
-        <div class="row"><button class="main" id="saveBtn">Save the strip</button><button id="shareBtn">Share</button></div>
-        <p class="note" id="saveNote" aria-live="polite"></p>
+        <div class="noteAsk" id="noteAsk">
+          <p class="pAsk">Leave a note for this moment?</p>
+          <p class="note">Write a card to keep, or for a friend.</p>
+          <div class="row"><button class="main" id="noteYes">Yes, write a card</button><button id="noteNo">No, just the strip</button></div>
+        </div>
+        <div class="saveBlock hide" id="saveBlock">
+          <p class="pAsk">Where should it go?</p>
+          <div class="row"><button class="main" id="saveBtn">Save to Photos</button><button id="shareBtn">Share</button></div>
+          <p class="note">Share opens Instagram, Messages, LINE, WhatsApp or Mail.</p>
+          <p class="note" id="saveNote" aria-live="polite"></p>
+        </div>
         <p class="pLabel">Redo one photo</p>
         <div class="row redoRow" id="redoRow"></div>
         <div class="row"><button class="quiet" id="againBtn">Start over</button></div>
       </div>
+    </div>
+  </section>
+  <section class="filters noteStep hide" id="pcShape" aria-labelledby="pcShapeTitle">
+    <h2 id="pcShapeTitle">Pick a card shape</h2><i class="rule" aria-hidden="true"></i>
+    <div class="pcGrid" id="pcShapes" role="radiogroup" aria-labelledby="pcShapeTitle"></div>
+    <div class="row frUse"><button class="start" id="pcShapeNext">Next</button></div>
+  </section>
+  <section class="filters noteStep hide" id="pcWrite" aria-labelledby="pcWriteTitle">
+    <h2 id="pcWriteTitle">Write your card</h2><i class="rule" aria-hidden="true"></i>
+    <div class="pcStage"><img id="pcWriteBg" alt="" class="pcBg">
+      <div class="qaBox">
+        <label class="qaQ" for="pcText">What do you want to say?</label>
+        <textarea id="pcText" rows="9" placeholder="Remember today, or write to a friend…"></textarea>
+        <p class="qaCount" id="pcCount">0 / 300 words</p>
+      </div>
+    </div>
+    <div class="row frUse"><button class="start" id="pcConfirm" disabled>Confirm</button></div>
+  </section>
+  <section class="filters noteStep hide" id="pcStyle" aria-labelledby="pcStyleTitle">
+    <h2 id="pcStyleTitle">Style your card</h2><i class="rule" aria-hidden="true"></i>
+    <div class="pcPrev"><figure><img id="pcFrontImg" alt="The front of your card"><figcaption>Front</figcaption></figure><figure><img id="pcBackImg" alt="The back of your card"><figcaption>Back</figcaption></figure></div>
+    <p class="pLabel" id="pcColorLabel">Front color</p>
+    <div class="swRow" id="pcColors" role="radiogroup" aria-labelledby="pcColorLabel"></div>
+    <p class="pLabel" id="pcBackLabel">Back pattern</p>
+    <div class="pcGrid" id="pcBacks" role="radiogroup" aria-labelledby="pcBackLabel"></div>
+    <div class="row frUse"><button class="start" id="pcStyleNext">Next</button></div>
+  </section>
+  <section class="filters noteStep hide" id="wrapPick" aria-labelledby="wrapTitle">
+    <h2 id="wrapTitle">Pick a wrapping paper</h2><i class="rule" aria-hidden="true"></i>
+    <div class="pcGrid" id="wraps" role="radiogroup" aria-labelledby="wrapTitle"></div>
+    <div class="row frUse"><button class="start" id="wrapGo">Wrap it</button></div>
+  </section>
+  <section class="filters noteStep hide" id="wrapDone" aria-label="Your wrapped Once">
+    <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="Your card and strip folded into the wrapping paper"></canvas>
+    <p class="pMsg" id="wrapMsg" aria-live="polite"></p>
+    <div class="panel hide" id="wrapPanel">
+      <p class="pAsk">Your Once is ready.</p>
+      <p class="note">You’ll get the strip, your card and the video.</p>
+      <div class="row"><button class="main" id="allSave">Save to Photos</button><button id="allShare">Share</button></div>
+      <p class="note">Share opens Instagram, Messages, LINE, WhatsApp or Mail.</p>
+      <p class="note" id="allNote" aria-live="polite"></p>
+      <div class="row"><button class="quiet" id="wrapAgain">Watch again</button><button class="quiet" id="allOver">Start over</button></div>
     </div>
   </section>
 </main>
@@ -650,6 +724,7 @@ function liveFrame(w, h) {
   return grab(sampleImg(), 300, 400, false, w, h);
 }
 function openFilters() {
+  hideNoteSteps();
   if (pending) answer('cancel');
   stopLoop(); hideStill(); endConfirm();
   $('booth').classList.add('hide'); $('result').classList.add('hide'); $('filters').classList.remove('hide');
@@ -864,6 +939,7 @@ async function buildFrameRow() {
   pickFrame(frPick);
 }
 function openFrames() {
+  hideNoteSteps();
   stopLoop(); $('liveFx').classList.add('hide');
   $('booth').classList.add('hide'); $('filters').classList.add('hide'); $('result').classList.add('hide'); $('frames').classList.remove('hide');
   window.scrollTo(0, 0);
@@ -892,7 +968,10 @@ async function finish() {
   }
 }
 function makeStrip(print) {
-  buildStrip(fImgs, frPick).toBlob(b => {
+  hideNoteSteps();
+  if (print) { $('noteAsk').classList.remove('hide'); $('saveBlock').classList.add('hide'); }
+  stripCanvas = buildStrip(fImgs, frPick);
+  stripCanvas.toBlob(b => {
     blob = b; const img = $('strip'), old = img.src;
     const pr = $('printer');
     if (print) { pr.classList.remove('printing', 'printed'); $('pMsg').textContent = 'Printing your strip…'; $('saveNote').textContent = ''; }
@@ -937,6 +1016,7 @@ const dlP = (window.claude && typeof window.claude.use === 'function') ? Promise
 async function saveStrip() {
   if (!blob) return;
   $('saveNote').textContent = '';
+  if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) { const f = new File([blob], 'once-strip.png', { type: 'image/png' }); try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } }
   const dl = await Promise.race([dlP, sleep(1500).then(() => null)]);
   if (dl) {
     try { await dl.save({ filename: 'once.png', data: blob }); $('saveNote').textContent = 'Saved.'; return; }
@@ -955,6 +1035,7 @@ async function shareStrip() {
   $('saveNote').textContent = 'Sharing doesn’t work here. Press and hold the strip to save or share it.';
 }
 function reset() {
+  hideNoteSteps();
   if (pending) answer('cancel');
   redoIdx = -1; redoOld = null;
   $('confirmRow').classList.add('hide'); $('startBtn').parentElement.classList.remove('hide'); hideStill();
@@ -992,6 +1073,12 @@ function stopCamera() {
 $('backBtn').onclick = () => {
   if (busy || moving || finishing) return;
   const shown = id => !$(id).classList.contains('hide');
+  if (wrapping) return;
+  if (shown('app') && shown('wrapDone')) { showStep('wrapPick'); window.scrollTo(0, 0); return; }
+  if (shown('app') && shown('wrapPick')) { showStep('pcStyle'); return; }
+  if (shown('app') && shown('pcStyle')) { openWrite(); return; }
+  if (shown('app') && shown('pcWrite')) { showStep('pcShape'); return; }
+  if (shown('app') && shown('pcShape')) { showStep('result'); return; }
   if (shown('app') && redoIdx >= 0) {
     cancelRedo();
   } else if (shown('app') && shown('result')) {
@@ -1028,6 +1115,309 @@ $('againBtn').onclick = () => { audioReady(); reset(); };
 $('saveBtn').onclick = saveStrip;
 $('shareBtn').onclick = shareStrip;
 drawSlots();
+// ===== Leave a note: card, style, wrapping, video, save and share =====
+const NOTE_STEPS = ['pcShape', 'pcWrite', 'pcStyle', 'wrapPick', 'wrapDone'];
+function hideNoteSteps() { NOTE_STEPS.forEach(id => $(id).classList.add('hide')); }
+function showStep(id) {
+  stopLoop(); $('liveFx').classList.add('hide');
+  ['booth', 'filters', 'frames', 'result', ...NOTE_STEPS].forEach(s => $(s).classList.toggle('hide', s !== id));
+  window.scrollTo(0, 0);
+}
+const PC_SHAPES = [
+  { id: 'rect', name: 'Rectangle', w: 1200, h: 840, box: [.1, .13, .8, .72] },
+  { id: 'square', name: 'Square', w: 1000, h: 1000, box: [.12, .12, .76, .74] },
+  { id: 'circle', name: 'Circle', w: 1000, h: 1000, box: [.2, .22, .6, .54] },
+  { id: 'heart', name: 'Heart', w: 1000, h: 920, box: [.25, .24, .5, .4] },
+  { id: 'triangle', name: 'Triangle', w: 1000, h: 880, box: [.32, .5, .36, .36] },
+  { id: 'diamond', name: 'Diamond', w: 880, h: 1100, box: [.3, .34, .4, .32] },
+  { id: 'arch', name: 'Arch', w: 820, h: 1100, box: [.14, .3, .72, .58] },
+  { id: 'oval', name: 'Oval', w: 1100, h: 780, box: [.2, .22, .6, .54] },
+  { id: 'stamp', name: 'Stamp', w: 880, h: 1100, box: [.14, .12, .72, .74] },
+  { id: 'scallop', name: 'Scallop', w: 1000, h: 1000, box: [.22, .22, .56, .54] }
+];
+const FRONT_COLORS = [
+  { id: 'ivory', name: 'Ivory', c: '#F6F0E4', ink: '#3B2A20' },
+  { id: 'vanilla', name: 'Vanilla', c: '#F2E7D5', ink: '#3B2A20' },
+  { id: 'blush', name: 'Blush', c: '#F2D4CC', ink: '#5a2a2a' },
+  { id: 'rose', name: 'Rose', c: '#D9A5A0', ink: '#3B2A20' },
+  { id: 'sky', name: 'Sky', c: '#D6E3EA', ink: '#2f3b45' },
+  { id: 'sage', name: 'Sage', c: '#D9DFCB', ink: '#3a4230' },
+  { id: 'burgundy', name: 'Burgundy', c: '#6d1a2b', ink: '#F6E7DA' },
+  { id: 'choc', name: 'Chocolate', c: '#3B2A20', ink: '#F2E7D5' }
+];
+const BACKS = [
+  { id: 'lattice', name: 'Burgundy lattice' }, { id: 'stripes', name: 'Gold pinstripe' }, { id: 'dots', name: 'Champagne dots' },
+  { id: 'gingham', name: 'Ivory gingham' }, { id: 'hearts', name: 'Little hearts' }, { id: 'monogram', name: 'Once monogram' }
+];
+const WRAPS = [
+  { id: 'lattice', name: 'Burgundy lattice' }, { id: 'stripes', name: 'Gold pinstripe' }, { id: 'dots', name: 'Champagne dots' },
+  { id: 'hearts', name: 'Little hearts' }, { id: 'kraft', name: 'Kraft stamp' }, { id: 'gingham', name: 'Ivory gingham' }
+];
+let pc = { shape: 'rect', text: '', color: 'ivory', back: 'lattice', wrap: 'lattice' }, stripCanvas = null, videoBlob = null, wrapping = false;
+const shapeById = id => PC_SHAPES.find(s => s.id === id), colorById = id => FRONT_COLORS.find(c => c.id === id);
+function shapePath(x, id, w, h) {
+  x.beginPath();
+  if (id === 'rect' || id === 'square' || id === 'stamp') { x.roundRect(0, 0, w, h, id === 'stamp' ? 4 : 18); }
+  else if (id === 'circle' || id === 'oval') { x.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); }
+  else if (id === 'heart') {
+    x.moveTo(w / 2, h * .26);
+    x.bezierCurveTo(w * .5, h * .06, w * .07, h * -.02, w * .03, h * .3);
+    x.bezierCurveTo(0, h * .56, w * .3, h * .76, w / 2, h);
+    x.bezierCurveTo(w * .7, h * .76, w, h * .56, w * .97, h * .3);
+    x.bezierCurveTo(w * .93, h * -.02, w * .5, h * .06, w / 2, h * .26);
+  }
+  else if (id === 'triangle') { x.moveTo(w / 2, 0); x.lineTo(w, h); x.lineTo(0, h); }
+  else if (id === 'diamond') { x.moveTo(w / 2, 0); x.lineTo(w, h / 2); x.lineTo(w / 2, h); x.lineTo(0, h / 2); }
+  else if (id === 'arch') { x.moveTo(0, h); x.lineTo(0, w / 2); x.arc(w / 2, w / 2, w / 2, Math.PI, 0); x.lineTo(w, h); }
+  else if (id === 'scallop') {
+    const R = Math.min(w, h) / 2;
+    for (let i = 0; i <= 360; i++) { const t = i / 360 * Math.PI * 2, r = R * (.9 + .1 * Math.abs(Math.cos(t * 9))); const px = w / 2 + r * Math.cos(t), py = h / 2 + r * Math.sin(t); i ? x.lineTo(px, py) : x.moveTo(px, py); }
+  }
+  x.closePath();
+}
+// paper grain, drawn once
+let grain = null;
+function paperGrain() {
+  if (grain) return grain;
+  const c = document.createElement('canvas'); c.width = c.height = 220; const x = c.getContext('2d'), d = x.createImageData(220, 220);
+  for (let i = 0; i < d.data.length; i += 4) { const v = 120 + Math.random() * 120; d.data[i] = v; d.data[i + 1] = v * .96; d.data[i + 2] = v * .9; d.data[i + 3] = 26; }
+  x.putImageData(d, 0, 0);
+  x.strokeStyle = 'rgba(120,95,70,.12)'; x.lineWidth = .7;
+  for (let i = 0; i < 60; i++) { const a = Math.random() * 220, b = Math.random() * 220, l = 6 + Math.random() * 16, r = Math.random() * 6.28; x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.cos(r) * l, b + Math.sin(r) * l); x.stroke(); }
+  return grain = c;
+}
+function addGrain(x, w, h) { x.save(); x.globalCompositeOperation = 'multiply'; x.fillStyle = x.createPattern(paperGrain(), 'repeat'); x.fillRect(0, 0, w, h); x.restore(); }
+// brand patterns for card backs and wrapping paper
+function pattern(x, id, w, h, k = 1) {
+  const fill = c => { x.fillStyle = c; x.fillRect(0, 0, w, h); };
+  if (id === 'lattice') {
+    fill('#6d1a2b'); x.strokeStyle = 'rgba(201,168,106,.75)'; x.lineWidth = 1.6 * k; const s = 56 * k;
+    for (let i = -h; i < w + h; i += s) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + h, h); x.stroke(); x.beginPath(); x.moveTo(i, h); x.lineTo(i + h, 0); x.stroke(); }
+    x.fillStyle = '#c9a86a'; for (let i = -h; i < w + h; i += s) for (let j = 0; j < h + s; j += s) { x.beginPath(); x.arc(i + j / 2 * 0 + (j / s % 2 ? s / 2 : 0), j, 2.6 * k, 0, 7); x.fill(); }
+  } else if (id === 'stripes') {
+    fill('#3B2A20'); x.fillStyle = 'rgba(201,168,106,.8)'; for (let i = 10 * k; i < w; i += 26 * k) x.fillRect(i, 0, 1.6 * k, h);
+    x.fillStyle = 'rgba(201,168,106,.35)'; for (let i = 23 * k; i < w; i += 26 * k) x.fillRect(i, 0, .8 * k, h);
+  } else if (id === 'dots') {
+    fill('#EFD9C9'); x.fillStyle = '#c9a86a'; const s = 38 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) { x.beginPath(); x.arc(xx, y, 3.6 * k, 0, 7); x.fill(); }
+  } else if (id === 'gingham') {
+    fill('#F6F0E4'); const s = 30 * k;
+    for (let i = 0; i < Math.max(w, h) / s + 1; i++) { x.fillStyle = 'rgba(123,94,74,.18)'; x.fillRect(i * s * 2, 0, s, h); x.fillRect(0, i * s * 2, w, s); }
+  } else if (id === 'hearts') {
+    fill('#F2D4CC'); x.fillStyle = '#d98c96'; const s = 64 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) heart(x, xx, y, 16 * k);
+  } else if (id === 'monogram') {
+    fill('#F2E7D5'); x.fillStyle = 'rgba(166,124,82,.55)'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${30 * k}px 'Playfair Display', Georgia, serif`; const s = 74 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) x.fillText('O', xx, y);
+    x.textBaseline = 'alphabetic';
+  } else if (id === 'kraft') {
+    fill('#C9A27E'); addGrain(x, w, h); addGrain(x, w, h);
+    x.strokeStyle = 'rgba(109,26,43,.4)'; x.fillStyle = 'rgba(109,26,43,.4)'; x.lineWidth = 2 * k; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${15 * k}px 'Playfair Display', Georgia, serif`; const s = 120 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) { x.beginPath(); x.arc(xx, y, 30 * k, 0, 7); x.stroke(); x.fillText('ONCE', xx, y); }
+    x.textBaseline = 'alphabetic';
+  }
+}
+// words: a Latin word or one CJK character each counts as one
+function countWords(t) { const cjk = (t.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length; const lat = t.replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g, ' ').trim().split(/\s+/).filter(Boolean).length; return cjk + lat; }
+function wrapText(x, text, maxW) {
+  const out = [];
+  for (const para of text.split('\n')) {
+    const toks = para.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]|[^\s\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+|\s+/g) || [''];
+    let line = '';
+    for (const t of toks) {
+      const test = line + t;
+      if (x.measureText(test).width > maxW && line.trim()) { out.push(line.trimEnd()); line = t.trimStart(); }
+      else line = test;
+      while (x.measureText(line).width > maxW && line.length > 1) { let k = line.length - 1; while (k > 1 && x.measureText(line.slice(0, k)).width > maxW) k--; out.push(line.slice(0, k)); line = line.slice(k); }
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+function drawMessage(x, text, bx, by, bw, bh, ink) {
+  const fam = "'Playfair Display', 'Noto Serif TC', 'PingFang TC', Georgia, serif";
+  const dateH = Math.max(18, bh * .08);
+  let size = 64, lines;
+  for (; size >= 12; size -= 2) { x.font = `400 ${size}px ${fam}`; lines = wrapText(x, text, bw); if (lines.length * size * 1.45 <= bh - dateH) break; }
+  x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'top';
+  const lh = size * 1.45, total = lines.length * lh, y0 = by + Math.max(0, (bh - dateH - total) / 2);
+  lines.forEach((l, i) => x.fillText(l, bx + bw / 2, y0 + i * lh));
+  x.globalAlpha = .7; x.font = `italic 400 ${Math.round(dateH * .8)}px ${fam}`; x.fillText(today(), bx + bw / 2, by + bh - dateH); x.globalAlpha = 1;
+  x.textBaseline = 'alphabetic';
+}
+function stampHoles(x, w, h) {
+  x.save(); x.globalCompositeOperation = 'destination-out'; const r = 14, s = 40;
+  for (let i = s / 2; i < w; i += s) { x.beginPath(); x.arc(i, 0, r, 0, 7); x.arc(i, h, r, 0, 7); x.fill(); }
+  for (let j = s / 2; j < h; j += s) { x.beginPath(); x.arc(0, j, r, 0, 7); x.arc(w, j, r, 0, 7); x.fill(); }
+  x.restore();
+}
+function renderCard(side, scale = 1, opt = pc) {
+  const sh = shapeById(opt.shape), w = Math.round(sh.w * scale), h = Math.round(sh.h * scale), pad = Math.round(8 * scale) + 2;
+  const c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; const x = c.getContext('2d');
+  x.translate(pad, pad);
+  x.save(); shapePath(x, sh.id, w, h); x.shadowColor = 'rgba(59,42,32,.25)'; x.shadowBlur = 10 * scale; x.shadowOffsetY = 4 * scale; x.fillStyle = '#fff'; x.fill(); x.restore();
+  x.save(); shapePath(x, sh.id, w, h); x.clip();
+  if (side === 'front') {
+    const col = colorById(opt.color); x.fillStyle = col.c; x.fillRect(0, 0, w, h); addGrain(x, w, h);
+    x.save(); x.translate(w * .04, h * .04); x.scale(.92, .92); shapePath(x, sh.id, w, h); x.restore();
+    x.strokeStyle = col.ink; x.globalAlpha = .35; x.lineWidth = 1.5 * scale; x.stroke(); x.globalAlpha = 1;
+    if (opt.text !== null) { const [bx, by, bw, bh] = sh.box; drawMessage(x, opt.text || '', bx * w, by * h, bw * w, bh * h, col.ink); }
+  } else {
+    pattern(x, opt.back, w, h, scale * 1.4);
+  }
+  x.restore();
+  if (sh.id === 'stamp') stampHoles(x, w, h);
+  return c;
+}
+function gridItem(cls, id, label, canvas, checked) {
+  return `<button class="pcItem ${cls}" type="button" role="radio" aria-checked="${checked}" data-id="${id}"><img alt="" src="${canvas.toDataURL('image/png')}"><span>${label}</span></button>`;
+}
+function markPicked(box, id) { $(box).querySelectorAll('.pcItem').forEach(b => b.setAttribute('aria-checked', b.dataset.id === id)); }
+function buildShapes() {
+  $('pcShapes').innerHTML = PC_SHAPES.map(s => gridItem('', s.id, s.name, renderCard('front', .16, { ...pc, shape: s.id, text: null }), s.id === pc.shape)).join('');
+  $('pcShapes').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.shape = b.dataset.id; markPicked('pcShapes', pc.shape); });
+}
+function openWrite() {
+  $('pcWriteBg').src = renderCard('front', .5, { ...pc, text: null }).toDataURL('image/png');
+  $('pcText').value = pc.text; updateCount(); showStep('pcWrite');
+}
+function updateCount() {
+  const n = countWords($('pcText').value);
+  $('pcCount').textContent = `${n} / 300 words`; $('pcCount').classList.toggle('over', n > 300);
+  $('pcConfirm').disabled = n === 0 || n > 300;
+}
+function refreshStyle() {
+  $('pcFrontImg').src = renderCard('front', .42).toDataURL('image/png');
+  $('pcBackImg').src = renderCard('back', .42).toDataURL('image/png');
+  $('pcColors').querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', b.dataset.id === pc.color));
+  markPicked('pcBacks', pc.back);
+}
+function openStyle() {
+  $('pcColors').innerHTML = FRONT_COLORS.map(c => `<button class="sw" type="button" role="radio" aria-checked="false" aria-label="${c.name}" data-id="${c.id}" style="--c:${c.c}"></button>`).join('');
+  $('pcColors').querySelectorAll('.sw').forEach(b => b.onclick = () => { pc.color = b.dataset.id; refreshStyle(); });
+  $('pcBacks').innerHTML = BACKS.map(p => gridItem('', p.id, p.name, renderCard('back', .16, { ...pc, back: p.id }), p.id === pc.back)).join('');
+  $('pcBacks').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.back = b.dataset.id; refreshStyle(); });
+  refreshStyle(); showStep('pcStyle');
+}
+function openWraps() {
+  $('wraps').innerHTML = WRAPS.map(p => { const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); x.save(); x.beginPath(); x.roundRect(0, 0, 180, 180, 10); x.clip(); pattern(x, p.id, 180, 180, .8); x.restore(); return gridItem('wrapItem', p.id, p.name, c, p.id === pc.wrap); }).join('');
+  $('wraps').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.wrap = b.dataset.id; markPicked('wraps', pc.wrap); });
+  showStep('wrapPick');
+}
+// ---- the wrapping video ----
+const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function wrapAssets() {
+  const card = renderCard('front', .6), strip = stripCanvas || buildStrip(fImgs, frPick);
+  const pw = 820, ph = 820; const paper = document.createElement('canvas'); paper.width = pw; paper.height = ph; pattern(paper.getContext('2d'), pc.wrap, pw, ph, 1.2);
+  const inside = document.createElement('canvas'); inside.width = pw; inside.height = ph; const ix = inside.getContext('2d'); ix.fillStyle = '#F7F1E6'; ix.fillRect(0, 0, pw, ph); addGrain(ix, pw, ph);
+  return { card, strip, paper, inside };
+}
+function drawWrapFrame(x, A, t) {
+  const W = x.canvas.width, H = x.canvas.height, cx = W / 2, cy = H * .46, a = 190;
+  x.fillStyle = '#efe4d3'; x.fillRect(0, 0, W, H); addGrain(x, W, H);
+  const appear = ease(t / .7);
+  x.save(); x.globalAlpha = appear; x.translate(cx, cy); x.scale(.9 + .1 * appear, .9 + .1 * appear);
+  // shadow under the paper
+  x.save(); x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 30; x.shadowOffsetY = 12; x.fillStyle = '#F7F1E6';
+  x.fillRect(-a, -a, 2 * a, 2 * a); x.restore();
+  const flaps = [ // hinge a, hinge b, tip (unfolded); start time
+    { p1: [-a, -a], p2: [-a, a], tip: [-2 * a, 0], t0: 2.6 },
+    { p1: [a, -a], p2: [a, a], tip: [2 * a, 0], t0: 3.2 },
+    { p1: [-a, a], p2: [a, a], tip: [0, 2 * a], t0: 3.8 },
+    { p1: [-a, -a], p2: [a, -a], tip: [0, -2 * a], t0: 4.4 }
+  ];
+  const tri = (f, k) => { // k: 0 unfolded .. 1 folded onto the centre
+    const mx = (f.p1[0] + f.p2[0]) / 2, my = (f.p1[1] + f.p2[1]) / 2, dx = f.tip[0] - mx, dy = f.tip[1] - my, s = 1 - 2 * k;
+    x.beginPath(); x.moveTo(f.p1[0], f.p1[1]); x.lineTo(f.p2[0], f.p2[1]); x.lineTo(mx + dx * s, my + dy * s); x.closePath();
+    return s;
+  };
+  const paint = (img, s) => { x.save(); x.clip(); x.drawImage(img, -410, -410, 820, 820); if (s < 0) { x.fillStyle = 'rgba(0,0,0,.06)'; x.fillRect(-410, -410, 820, 820); } x.restore(); x.strokeStyle = 'rgba(59,42,32,.18)'; x.lineWidth = 1; x.stroke(); };
+  // centre square (inside of the paper)
+  x.beginPath(); x.rect(-a, -a, 2 * a, 2 * a); paint(A.inside, 1);
+  flaps.forEach(f => { if (t < f.t0) { const s = tri(f, 0); paint(A.inside, s); } });
+  // the card, then the strip
+  const fit = (img, box) => { const k = Math.min(box / img.width, box / img.height); return [img.width * k, img.height * k]; };
+  const cardIn = ease((t - .8) / .8);
+  if (cardIn > 0) { const [w, h] = fit(A.card, 2 * a * .92); x.save(); x.translate(0, -420 * (1 - cardIn)); x.rotate(.04 * (1 - cardIn)); x.drawImage(A.card, -w / 2, -h / 2, w, h); x.restore(); }
+  const stripIn = ease((t - 1.6) / .8);
+  if (stripIn > 0) { const [w, h] = fit(A.strip, 2 * a * .96); x.save(); x.translate(a * .25, -480 * (1 - stripIn)); x.rotate(-.1); x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 10; x.drawImage(A.strip, -w / 2, -h / 2, w, h); x.restore(); }
+  // folding flaps: inside first, pattern side after the half way
+  flaps.forEach(f => { if (t >= f.t0) { const k = ease((t - f.t0) / .6), s = tri(f, k); paint(s >= 0 ? A.inside : A.paper, s); } });
+  // wax seal
+  const seal = ease((t - 5.0) / .4);
+  if (seal > 0) {
+    const r = 44 * (seal < 1 ? 1 + .25 * Math.sin(seal * Math.PI) : 1);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 8; x.fillStyle = '#6d1a2b'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.restore();
+    x.strokeStyle = '#c9a86a'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, r * .74, 0, 7); x.stroke();
+    x.fillStyle = '#F2E7D5'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${Math.round(r * .9)}px 'Playfair Display', Georgia, serif`; x.fillText('O', 0, 2); x.textBaseline = 'alphabetic';
+  }
+  x.restore();
+  const words = ease((t - 5.5) / .6);
+  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', cx, H * .9); x.globalAlpha = 1; }
+}
+const WRAP_LEN = 7.2;
+async function playWrap(record) {
+  if (wrapping) return; wrapping = true;
+  const cv = $('wrapCv'), x = cv.getContext('2d'), A = wrapAssets();
+  $('wrapPanel').classList.add('hide'); $('wrapMsg').textContent = 'Wrapping it up…';
+  let rec = null, chunks = [], type = '';
+  if (record && window.MediaRecorder && cv.captureStream) {
+    type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    try { rec = new MediaRecorder(cv.captureStream(30), type ? { mimeType: type } : undefined); rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); }; rec.start(250); } catch (e) { rec = null; }
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches && !rec;
+  if (calm) drawWrapFrame(x, A, WRAP_LEN);
+  else await new Promise(done => { const t0 = performance.now(); const step = now => { const t = (now - t0) / 1000; drawWrapFrame(x, A, Math.min(t, WRAP_LEN)); if (t < WRAP_LEN) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
+  if (rec) { await new Promise(r => { rec.onstop = r; rec.stop(); }); if (chunks.length) videoBlob = new Blob(chunks, { type: (type || 'video/webm').split(';')[0] }); }
+  wrapping = false;
+  $('wrapMsg').textContent = '';
+  $('wrapPanel').classList.remove('hide');
+  $('allNote').textContent = videoBlob ? '' : 'This browser can’t make the video, so you’ll get the strip and your card.';
+}
+// ---- save and share ----
+async function cardBlob() {
+  const f = renderCard('front', .8), b = renderCard('back', .8), gap = 30;
+  const c = document.createElement('canvas'); c.width = f.width + b.width + gap * 3; c.height = Math.max(f.height, b.height) + gap * 2;
+  const x = c.getContext('2d'); x.fillStyle = '#efe4d3'; x.fillRect(0, 0, c.width, c.height); addGrain(x, c.width, c.height);
+  x.drawImage(f, gap, gap); x.drawImage(b, f.width + gap * 2, gap);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+async function bundle() {
+  const files = [new File([blob], 'once-strip.png', { type: 'image/png' }), new File([await cardBlob()], 'once-card.png', { type: 'image/png' })];
+  if (videoBlob) { const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm'; files.push(new File([videoBlob], 'once-video.' + ext, { type: videoBlob.type })); }
+  return files;
+}
+const onPhone = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+async function saveFiles(files, note) {
+  // on a phone the share sheet is the way into Photos (Save Image / Save Video)
+  if (onPhone()) { try { if (navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } }
+  const dl = await Promise.race([dlP, sleep(1500).then(() => null)]);
+  for (const f of files) {
+    if (dl) { try { await dl.save({ filename: f.name, data: f }); continue; } catch (e) { if (e && e.code === 'declined') continue; } }
+    const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 8000);
+    await sleep(600);
+  }
+  $(note).textContent = 'Saved. On a phone, Share also lets you choose Save to Photos.';
+}
+async function shareFiles(files, note) {
+  const tries = [files, files.filter(f => !f.type.startsWith('video'))];
+  for (const fs of tries) {
+    try { if (navigator.canShare && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, title: 'Once' }); if (fs.length < files.length) $(note).textContent = 'The video couldn’t be shared here. Tap Save to keep it.'; return; } }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  $(note).textContent = 'Sharing doesn’t work in this browser. Tap Save instead.';
+}
+$('noteYes').onclick = () => { buildShapes(); showStep('pcShape'); };
+$('noteNo').onclick = () => { $('noteAsk').classList.add('hide'); $('saveBlock').classList.remove('hide'); };
+$('pcShapeNext').onclick = openWrite;
+$('pcText').addEventListener('input', updateCount);
+$('pcConfirm').onclick = () => { pc.text = $('pcText').value.trim(); if (!pc.text) return; openStyle(); };
+$('pcStyleNext').onclick = openWraps;
+$('wrapGo').onclick = () => { videoBlob = null; showStep('wrapDone'); playWrap(true); };
+$('wrapAgain').onclick = () => playWrap(false);
+$('allSave').onclick = async () => saveFiles(await bundle(), 'allNote');
+$('allShare').onclick = async () => shareFiles(await bundle(), 'allNote');
+$('allOver').onclick = () => { audioReady(); pc.text = ''; videoBlob = null; reset(); };
 }
 </script>
 </body>
