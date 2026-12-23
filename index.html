@@ -1377,6 +1377,45 @@ function openWraps() {
 }
 // ---- the wrapping video ----
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+// ---- little Once doodles for the holder pages: postmark, heart stamp, camera, star, bow ----
+const DOODLE_INK = '#6d1d2e', DOODLE_GOLD = '#b8955e', DOODLE_BROWN = '#7B5E4A';
+function star5(x, cx, cy, r, fill) {
+  x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; x.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } x.closePath();
+  x.fillStyle = fill; x.fill();
+}
+function doodle(x, kind, cx, cy, s, rot = 0, flip = false) {
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.lineWidth = 1.4; x.lineCap = 'round'; x.lineJoin = 'round';
+  if (kind === 'postmark') {
+    x.strokeStyle = DOODLE_INK; x.globalAlpha = .75;
+    x.beginPath(); x.arc(0, 0, s, 0, 7); x.stroke(); x.beginPath(); x.arc(0, 0, s * .78, 0, 7); x.stroke();
+    x.fillStyle = DOODLE_INK; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `700 ${Math.round(s * .42)}px 'Playfair Display', Georgia, serif`; x.fillText('ONCE', 0, -s * .14);
+    x.font = `400 ${Math.round(s * .26)}px Georgia, serif`; x.fillText(today().slice(2), 0, s * .3);
+    const dir = flip ? -1 : 1; for (let k = 0; k < 3; k++) { x.beginPath(); const y = -s * .35 + k * s * .35; x.moveTo(dir * s * 1.15, y); for (let j = 1; j <= 6; j++) x.quadraticCurveTo(dir * (s * 1.15 + j * s * .3 - s * .15), y + (j % 2 ? -4 : 4), dir * (s * 1.15 + j * s * .3), y); x.stroke(); }
+  } else if (kind === 'heartStamp') {
+    const w = s * 1.5, h = s * 1.8; x.fillStyle = '#f6e3e1'; x.fillRect(-w / 2, -h / 2, w, h);
+    x.fillStyle = '#F7F1E6'; const r = s * .09, st = s * .26;
+    for (let i = -w / 2 + st / 2; i < w / 2; i += st) { x.beginPath(); x.arc(i, -h / 2, r, 0, 7); x.arc(i, h / 2, r, 0, 7); x.fill(); }
+    for (let j = -h / 2 + st / 2; j < h / 2; j += st) { x.beginPath(); x.arc(-w / 2, j, r, 0, 7); x.arc(w / 2, j, r, 0, 7); x.fill(); }
+    x.strokeStyle = 'rgba(109,29,46,.35)'; x.strokeRect(-w / 2 + s * .18, -h / 2 + s * .18, w - s * .36, h - s * .36);
+    x.fillStyle = DOODLE_INK; heart(x, 0, s * .05, s * .9);
+  } else if (kind === 'camera') {
+    x.strokeStyle = DOODLE_BROWN; x.fillStyle = '#efe2cf';
+    x.beginPath(); x.roundRect(-s, -s * .55, s * 2, s * 1.25, s * .22); x.fill(); x.stroke();
+    x.beginPath(); x.roundRect(-s * .35, -s * .8, s * .7, s * .3, s * .08); x.stroke();
+    x.beginPath(); x.arc(0, s * .08, s * .42, 0, 7); x.stroke(); x.beginPath(); x.arc(0, s * .08, s * .22, 0, 7); x.fillStyle = DOODLE_INK; x.fill();
+    x.fillStyle = DOODLE_GOLD; x.beginPath(); x.arc(s * .7, -s * .3, s * .1, 0, 7); x.fill();
+  } else if (kind === 'star') {
+    star5(x, 0, 0, s, DOODLE_GOLD); x.globalAlpha = .5; star5(x, -s * .12, -s * .14, s * .35, '#f3dfae');
+  } else if (kind === 'bow') {
+    x.strokeStyle = DOODLE_INK; x.fillStyle = 'rgba(109,29,46,.12)';
+    x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-s * .9, -s * .7, -s * 1.2, s * .3, 0, 0); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(s * .9, -s * .7, s * 1.2, s * .3, 0, 0); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(-s * .1, s * .05); x.quadraticCurveTo(-s * .4, s * .6, -s * .6, s * 1); x.moveTo(s * .1, s * .05); x.quadraticCurveTo(s * .4, s * .6, s * .65, s * .95); x.stroke();
+    x.fillStyle = DOODLE_INK; x.beginPath(); x.arc(0, 0, s * .14, 0, 7); x.fill();
+  }
+  x.restore();
+}
 // ---- the strip holder: a fold-open paper folder, the card on the left, the strip tucked in on the right ----
 const HW = 300, HH = 600; // one panel of the holder
 function wrapAssets() {
@@ -1405,27 +1444,49 @@ function wrapAssets() {
     const [w, h] = fit(card, HW - 20, HH - 96), X = (HW - w) / 2, Y = Math.max(22, (HH - 70 - h) / 2 + 4);
     x.save(); x.shadowColor = 'rgba(59,42,32,.22)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.drawImage(card, X, Y, w, h); x.restore();
     x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 34);
+    doodle(x, 'postmark', 50, HH - 46, 21, -.18);
+    doodle(x, 'heartStamp', HW - 42, HH - 50, 19, .12);
+    doodle(x, 'star', HW - 26, 26, 7); doodle(x, 'star', 24, 34, 5);
   });
   const right = page(x => {
     const [w, h] = fit(strip, HW - 90, HH - 90), X = (HW - w) / 2, Y = (HH - h) / 2;
     x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 8; x.shadowOffsetY = 2; x.drawImage(strip, X, Y, w, h); x.restore();
     corners(x, X, Y, w, h, 26);
+    // doodles in the free space beside the strip
+    const side = X - 12, rs = Math.max(10, Math.min(18, side * .45));
+    doodle(x, 'bow', HW / 2, Math.max(18, Y - 14), 12);
+    doodle(x, 'camera', X / 2 + 4, Y + h * .22, rs * .9, -.12);
+    doodle(x, 'star', X / 2, Y + h * .55, rs * .5);
+    doodle(x, 'star', HW - X / 2, Y + h * .35, rs * .42);
+    doodle(x, 'heartStamp', HW - X / 2, Y + h * .8, rs * .85, .14);
   });
-  // the sleeve: deep burgundy paper with a gold frame, ONCE in gold and a thumb notch at the top
+  // the sleeve: slim ivory paper, beaded script ONCE, little gold stars, and a stamp-edged window showing one of the photos
   const SW = HW + 30, SH = HH - 64, sl = document.createElement('canvas'); sl.width = SW + 40; sl.height = SH + 40;
   const sx = sl.getContext('2d'); sx.translate(20, 14);
-  const body = () => { sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(SW / 2 - 34, 0); sx.arc(SW / 2, 0, 34, Math.PI, 0, true); sx.lineTo(SW, 0); sx.lineTo(SW, SH); sx.lineTo(0, SH); sx.closePath(); };
-  sx.save(); body(); sx.shadowColor = 'rgba(40,20,15,.35)'; sx.shadowBlur = 24; sx.shadowOffsetY = 10; sx.fillStyle = '#5e1726'; sx.fill(); sx.restore();
-  sx.save(); body(); sx.clip();
-  const sg = sx.createLinearGradient(0, 0, SW, SH); sg.addColorStop(0, '#6d1d2e'); sg.addColorStop(.55, '#5a1524'); sg.addColorStop(1, '#4a101d'); sx.fillStyle = sg; sx.fillRect(0, 0, SW, SH); addGrain(sx, SW, SH);
-  sx.fillStyle = 'rgba(255,255,255,.05)'; sx.fillRect(0, 0, SW, 3);
+  sx.save(); sx.shadowColor = 'rgba(40,20,15,.3)'; sx.shadowBlur = 24; sx.shadowOffsetY = 10; sx.fillStyle = '#F4ECDD'; sx.fillRect(0, 0, SW, SH); sx.restore();
+  sx.save(); sx.beginPath(); sx.rect(0, 0, SW, SH); sx.clip(); addGrain(sx, SW, SH); sx.fillStyle = 'rgba(255,255,255,.35)'; sx.fillRect(0, 0, SW, 2); sx.restore();
+  // beaded lettering: dots placed wherever the script letters are
+  const lt = document.createElement('canvas'), LW = SW - 40, LH = 120; lt.width = LW; lt.height = LH; const lc = lt.getContext('2d');
+  lc.fillStyle = '#000'; lc.textAlign = 'center'; lc.textBaseline = 'middle'; lc.font = "400 104px 'Great Vibes', 'Snell Roundhand', cursive"; lc.fillText('Once', LW / 2, LH / 2 + 4);
+  const ld = lc.getImageData(0, 0, LW, LH).data; sx.fillStyle = '#6d1d2e';
+  for (let yy = 2; yy < LH; yy += 4.2) for (let xx = 2; xx < LW; xx += 4.2) { if (ld[((yy | 0) * LW + (xx | 0)) * 4 + 3] > 140) { sx.beginPath(); sx.arc(20 + xx, 26 + yy, 1.45, 0, 7); sx.fill(); } }
+  sx.fillStyle = '#7B5E4A'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
+  sx.font = "600 11px Georgia, serif"; sx.fillText('E S T .   2 0 2 6', SW / 2, 166);
+  sx.font = "400 12px 'Playfair Display', Georgia, serif"; sx.fillText(today(), SW / 2, 184);
+  [[46, 52, 9], [SW - 44, 132, 11], [SW - 70, 40, 6], [36, 210, 7]].forEach(([a1, b1, r1]) => { star5(sx, a1, b1, r1, '#c9a86a'); sx.globalAlpha = .55; star5(sx, a1 - r1 * .12, b1 - r1 * .15, r1 * .38, '#f6e3b0'); sx.globalAlpha = 1; });
+  // stamp-edged window with the first photo
+  const wx = 46, wy = 214, ww = SW - 92, wh = SH - 214 - 40;
+  sx.save(); sx.shadowColor = 'rgba(59,42,32,.18)'; sx.shadowBlur = 6; sx.fillStyle = '#e2c27f'; sx.fillRect(wx, wy, ww, wh); sx.restore();
+  sx.fillStyle = '#F4ECDD'; const pr = 4.5, pst = 13;
+  for (let i = wx + pst / 2; i < wx + ww; i += pst) { sx.beginPath(); sx.arc(i, wy, pr, 0, 7); sx.arc(i, wy + wh, pr, 0, 7); sx.fill(); }
+  for (let j = wy + pst / 2; j < wy + wh; j += pst) { sx.beginPath(); sx.arc(wx, j, pr, 0, 7); sx.arc(wx + ww, j, pr, 0, 7); sx.fill(); }
+  const ph = (fImgs && fImgs[0]) || null, ix = wx + 12, iy = wy + 12, iw = ww - 24, ih = wh - 24;
+  sx.save(); sx.beginPath(); sx.rect(ix, iy, iw, ih); sx.clip();
+  if (ph) { const k = Math.max(iw / ph.width, ih / ph.height); sx.drawImage(ph, ix + (iw - ph.width * k) / 2, iy + (ih - ph.height * k) / 2, ph.width * k, ph.height * k); }
+  else { sx.fillStyle = '#d9cbb6'; sx.fillRect(ix, iy, iw, ih); }
   sx.restore();
-  sx.strokeStyle = '#c9a86a'; sx.lineWidth = 1.6; sx.strokeRect(16, 50, SW - 32, SH - 66); sx.lineWidth = .8; sx.strokeRect(22, 56, SW - 44, SH - 78);
-  sx.fillStyle = '#d9b97c'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
-  sx.font = "700 40px 'Playfair Display', Georgia, serif"; sx.fillText('O N C E', SW / 2, SH * .5);
-  sx.fillRect(SW / 2 - 22, SH * .5 + 34, 44, 1.2);
-  sx.font = "400 14px 'Playfair Display', Georgia, serif"; sx.fillText('est. 2026', SW / 2, SH * .5 + 56);
-  sx.font = "400 12px Georgia, serif"; sx.fillText(today(), SW / 2, SH - 40);
+  sx.strokeStyle = 'rgba(255,255,255,.7)'; sx.lineWidth = 1; sx.strokeRect(ix + .5, iy + .5, iw - 1, ih - 1);
+  sx.fillStyle = '#7B5E4A'; sx.font = "italic 400 13px 'Playfair Display', Georgia, serif"; sx.textAlign = 'right'; sx.fillText('Once is forever.', SW - 22, SH - 18);
   return { cover, left, right, sleeve: sl };
 }
 function drawWrapFrame(x, A, t) {
