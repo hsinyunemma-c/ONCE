@@ -960,6 +960,7 @@ function winPath(x, kind, X, Y, w, h, g = 0) {
   X -= g; Y -= g; w += g * 2; h += g * 2; const m = Math.min(w, h);
   x.beginPath();
   if (kind === 'round') x.roundRect(X, Y, w, h, m * .12 + g * .5);
+  else if (kind === 'square') x.roundRect(X, Y, w, h, m * .035 + g * .5);
   else if (kind === 'circle') x.roundRect(X, Y, w, h, m * .5);
   else if (kind === 'arch') { const ah = Math.min(w / 2, h * .45); x.moveTo(X, Y + h); x.lineTo(X, Y + ah); x.ellipse(X + w / 2, Y + ah, w / 2, ah, 0, Math.PI, 0); x.lineTo(X + w, Y + h); }
   else if (kind === 'scarch') { // an arch with a scalloped top
@@ -1080,7 +1081,7 @@ function cuteStrip(imgs, id, zk = 1) {
   const pw = W - side * 2, ph = pw, H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap; // square photo cells on every cute frame
   const c = mkC(W * zk, H * zk), x = c.getContext('2d'); x.scale(zk, zk);
   F.bg(x, W, H);
-  imgs.forEach((s, i) => photo(x, s, F.win, side, top + i * (ph + gap), pw, ph, { border: F.border, borderCol: F.borderCol, ink: F.ink ? INK : null, inkW: 3, shadow: true }));
+  imgs.forEach((s, i) => photo(x, s, 'square', side, top + i * (ph + gap), pw, ph, { border: F.border, borderCol: F.borderCol, ink: F.ink ? INK : null, inkW: 3, shadow: true }));
   // doodles in the margins and on the corners, words in bubbles
   let k = 0, wi = 0;
   for (let i = 0; i < n; i++) {
@@ -1119,8 +1120,8 @@ function basicStrip(imgs, id, zk = 1) {
 // the ticket set: notched tickets, a newspaper and a boarding pass
 function ticketStrip(imgs, id, zk = 1) {
   const n = imgs.length, W = 600, side = 52, pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width);
-  const lay = { admit: [96, 26, 230], noir: [110, 40, 150], daily: [196, 40, 190], cinema: [126, 24, 210], board: [130, 28, 220] }[id];
-  const [top, gap, foot] = lay, H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap;
+  // every ticket is the same length: the same gap between photos, and the top and bottom always add up to 360
+  const top = { admit: 96, noir: 110, daily: 196, cinema: 126, board: 130 }[id], gap = 30, foot = 360 - top, H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap;
   const c = mkC(W * zk, H * zk), x = c.getContext('2d'), date = today(); x.scale(zk, zk);
   const cell = i => [side, top + i * (ph + gap), pw, ph];
   const T = (t, X, Y, font, col, al = 'center') => { x.fillStyle = col; x.textAlign = al; x.font = font; x.fillText(t, X, Y); };
@@ -1154,7 +1155,7 @@ function ticketStrip(imgs, id, zk = 1) {
     T('TODAY WAS WORTH KEEPING', W / 2, 168, "700 26px 'Playfair Display', Georgia, serif", '#1e1b18');
     imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'rect', X, Y, w, h); x.strokeStyle = '#1e1b18'; x.lineWidth = 2; x.strokeRect(X, Y, w, h); if (i < n - 1) { x.fillStyle = 'rgba(30,27,24,.4)'; x.fillRect(X, Y + h + 14, w * .7, 4); x.fillRect(X, Y + h + 24, w * .45, 4); } });
     x.fillStyle = 'rgba(30,27,24,.35)'; for (let r = 0; r < 5; r++) for (let col = 0; col < 2; col++) x.fillRect(34 + col * 272, end + 36 + r * 14, col === 1 && r === 4 ? 120 : 250, 5);
-    T('Captured once, kept forever.', W / 2, end + 136, "italic 500 22px 'Playfair Display', Georgia, serif", '#1e1b18');
+    T('Captured once, kept forever.', W / 2, end + 122, "italic 500 22px 'Playfair Display', Georgia, serif", '#1e1b18');
     x.fillStyle = '#1e1b18'; x.fillRect(30, H - 26, W - 60, 3);
   } else if (id === 'cinema') {
     x.fillStyle = '#fbf3e7'; x.fillRect(0, 0, W, H);
