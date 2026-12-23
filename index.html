@@ -1121,7 +1121,16 @@ function stopCamera() {
   $('viewMsg').textContent = 'Opening the camera…'; $('viewMsg').classList.remove('hide'); $('camHelp').classList.add('hide');
   if (fallback) { fallback = false; $('startBtn').classList.remove('hide'); $('pickLbl').classList.add('hide'); $('flashBtn').classList.remove('hide'); }
 }
+// once the finished Once is ready, the user can't go back into the steps (Start over is the way out)
+let finishLocked = false;
+function lockFinish() {
+  finishLocked = true; $('backBtn').classList.add('hide');
+  try { history.pushState({ once: 'done' }, ''); } catch (e) { }
+}
+function unlockFinish() { finishLocked = false; }
+window.addEventListener('popstate', () => { if (finishLocked) { try { history.pushState({ once: 'done' }, ''); } catch (e) { } } });
 $('backBtn').onclick = () => {
+  if (finishLocked) return;
   if (busy || moving || finishing) return;
   const shown = id => !$(id).classList.contains('hide');
   if (wrapping) return;
@@ -1442,8 +1451,10 @@ async function playWrap(record) {
   if (calm) drawWrapFrame(x, A, WRAP_LEN);
   else await new Promise(done => { const t0 = performance.now(); const step = now => { const t = (now - t0) / 1000; drawWrapFrame(x, A, Math.min(t, WRAP_LEN)); if (t < WRAP_LEN) requestAnimationFrame(step); else done(); }; requestAnimationFrame(step); });
   if (rec) { await new Promise(r => { rec.onstop = r; rec.stop(); }); if (chunks.length) videoBlob = new Blob(chunks, { type: (type || 'video/webm').split(';')[0] }); }
-  wrapping = false;
   $('wrapMsg').textContent = '';
+  await sleep(1000); // the panel comes up 1 second after the holder is open
+  wrapping = false;
+  lockFinish();
   $('wrapPanel').classList.remove('hide');
   try { document.querySelector('.wrapStage').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
   $('allNote').textContent = videoBlob ? '' : 'This browser can\'t make the video, so you\'ll get the strip and your card.';
@@ -1494,7 +1505,7 @@ $('wrapGo').onclick = () => { videoBlob = null; showStep('wrapDone'); playWrap(t
 $('wrapAgain').onclick = () => playWrap(false);
 $('allSave').onclick = async () => saveFiles(await bundle(), 'allNote');
 
-$('allOver').onclick = () => { audioReady(); pc.text = ''; videoBlob = null; reset(); };
+$('allOver').onclick = () => { unlockFinish(); $('backBtn').classList.remove('hide'); audioReady(); pc.text = ''; videoBlob = null; reset(); };
 }
 </script>
 <script src="js/gsap.min.js?v=74"></script>
