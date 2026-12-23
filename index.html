@@ -460,7 +460,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
   <section class="filters noteStep hide" id="wrapPick" aria-labelledby="wrapTitle">
     <h2 id="wrapTitle">Pick a cover</h2><i class="rule" aria-hidden="true"></i>
     <div class="pcGrid" id="wraps" role="radiogroup" aria-labelledby="wrapTitle"></div>
-    <p class="pLabel" id="sceneLabel">Background</p>
+    <p class="pLabel" id="sceneLabel">Paper color</p>
     <div class="swRow" id="scenes" role="radiogroup" aria-labelledby="sceneLabel"></div>
     <div class="row frUse"><button class="start" id="wrapGo">Make it</button></div>
   </section>
@@ -1773,7 +1773,10 @@ const BACKS = [
 ];
 const WRAPS = [
   { id: 'lattice', name: 'Burgundy lattice' }, { id: 'stripes', name: 'Gold pinstripe' }, { id: 'dots', name: 'Champagne dots' },
-  { id: 'hearts', name: 'Little hearts' }, { id: 'kraft', name: 'Kraft stamp' }, { id: 'gingham', name: 'Ivory gingham' }
+  { id: 'hearts', name: 'Little hearts' }, { id: 'kraft', name: 'Kraft stamp' }, { id: 'gingham', name: 'Ivory gingham' },
+  { id: 'monogram', name: 'Cream monogram' }, { id: 'navy', name: 'Navy stars' }, { id: 'sage', name: 'Sage check' },
+  { id: 'floral', name: 'Blush flowers' }, { id: 'plaid', name: 'Wine plaid' }, { id: 'waves', name: 'Sky waves' },
+  { id: 'cocoa', name: 'Cocoa dots' }, { id: 'linen', name: 'Oat linen' }, { id: 'lilac', name: 'Lilac stripe' }
 ];
 let pc = { shape: 'rect', text: '', color: 'ivory', back: 'lattice', wrap: 'lattice', scene: 'beige' }, stripCanvas = null, videoBlob = null, wrapping = false;
 const shapeById = id => PC_SHAPES.find(s => s.id === id), colorById = id => FRONT_COLORS.find(c => c.id === id);
@@ -1832,6 +1835,32 @@ function pattern(x, id, w, h, k = 1) {
     fill('#F2E7D5'); x.fillStyle = 'rgba(166,124,82,.55)'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${30 * k}px 'Playfair Display', Georgia, serif`; const s = 74 * k;
     for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) x.fillText('O', xx, y);
     x.textBaseline = 'alphabetic';
+  } else if (id === 'navy') {
+    fill('#26304a'); const s = 54 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) star5(x, xx, y, (r % 3 ? 5 : 7) * k, '#d9bd7e');
+  } else if (id === 'sage') {
+    fill('#eef1e6'); const s = 26 * k;
+    for (let i = 0; i < Math.max(w, h) / s + 1; i++) { x.fillStyle = 'rgba(122,146,108,.28)'; x.fillRect(i * s * 2, 0, s, h); x.fillRect(0, i * s * 2, w, s); }
+  } else if (id === 'floral') {
+    fill('#f6ece6'); const s = 60 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) flower(x, xx, y, 11 * k, r % 2 ? '#e6aab3' : '#f1c7b5', '#c9a86a');
+  } else if (id === 'plaid') {
+    fill('#6d1a2b'); const s = 64 * k;
+    for (let i = 0; i < Math.max(w, h) / s + 1; i++) {
+      x.fillStyle = 'rgba(40,8,16,.35)'; x.fillRect(i * s, 0, s * .4, h); x.fillRect(0, i * s, w, s * .4);
+      x.fillStyle = 'rgba(201,168,106,.7)'; x.fillRect(i * s + s * .7, 0, 1.4 * k, h); x.fillRect(0, i * s + s * .7, w, 1.4 * k);
+    }
+  } else if (id === 'waves') {
+    fill('#d6e4ef'); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = 3 * k; const s = 30 * k;
+    for (let y = s / 2; y < h + s; y += s) { x.beginPath(); for (let xx = 0; xx <= w; xx += 4 * k) { const py = y + Math.sin(xx / (14 * k)) * 5 * k; xx ? x.lineTo(xx, py) : x.moveTo(xx, py); } x.stroke(); }
+  } else if (id === 'cocoa') {
+    fill('#4a3428'); x.fillStyle = '#efe3c8'; const s = 34 * k;
+    for (let r = 0, y = s / 2; y < h + s; y += s, r++) for (let xx = r % 2 ? s : s / 2; xx < w + s; xx += s) { x.beginPath(); x.arc(xx, y, 4.6 * k, 0, 7); x.fill(); }
+  } else if (id === 'linen') {
+    fill('#e7dccb'); addGrain(x, w, h);
+    x.fillStyle = 'rgba(123,94,74,.12)'; for (let i = 0; i < w; i += 3 * k) x.fillRect(i, 0, 1 * k, h); for (let j = 0; j < h; j += 3 * k) x.fillRect(0, j, w, 1 * k);
+  } else if (id === 'lilac') {
+    fill('#f7f3fa'); x.fillStyle = '#d9cbe9'; for (let i = 0; i < w; i += 30 * k) x.fillRect(i, 0, 15 * k, h);
   } else if (id === 'kraft') {
     fill('#C9A27E'); addGrain(x, w, h); addGrain(x, w, h);
     x.strokeStyle = 'rgba(109,26,43,.4)'; x.fillStyle = 'rgba(109,26,43,.4)'; x.lineWidth = 2 * k; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${15 * k}px 'Playfair Display', Georgia, serif`; const s = 120 * k;
@@ -1931,13 +1960,15 @@ function openStyle() {
   $('pcBacks').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.back = b.dataset.id; refreshStyle(); });
   refreshStyle(); showStep('pcStyle');
 }
-// the color behind the open holder, in the video and the saved picture
+// the paper color of the holder's inside pages (behind the card and the strip)
 const SCENES = [
-  { id: 'beige', name: 'Beige', c: '#efe4d3' }, { id: 'white', name: 'White', c: '#faf7f2' }, { id: 'blush', name: 'Blush', c: '#f2d8d5' },
+  { id: 'beige', name: 'Ivory', c: '#F7F1E6' }, { id: 'white', name: 'White', c: '#fdfcf9' }, { id: 'blush', name: 'Blush', c: '#f2d8d5' },
   { id: 'sage', name: 'Sage', c: '#dce5d3' }, { id: 'sky', name: 'Sky', c: '#d9e5ef' }, { id: 'lilac', name: 'Lilac', c: '#e4dcef' },
   { id: 'wine', name: 'Wine', c: '#5e1a28', dark: 1 }, { id: 'choc', name: 'Chocolate', c: '#3b2a20', dark: 1 }, { id: 'black', name: 'Black', c: '#1b1816', dark: 1 }
 ];
 const sceneOf = () => SCENES.find(c => c.id === pc.scene) || SCENES[0];
+// a slightly deeper shade of the page, for the corner pocket
+function shade(hex, k) { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join(''); }
 function openWraps() {
   $('scenes').innerHTML = SCENES.map(c => `<button class="sw" type="button" role="radio" aria-checked="${c.id === pc.scene}" aria-label="${c.name}" data-id="${c.id}" style="--c:${c.c}"></button>`).join('');
   $('scenes').querySelectorAll('.sw').forEach(b => b.onclick = () => { pc.scene = b.dataset.id; $('scenes').querySelectorAll('.sw').forEach(o => o.setAttribute('aria-checked', o.dataset.id === pc.scene)); });
@@ -2010,7 +2041,7 @@ function wrapAssets() {
   doodle(cx, 'heartStamp', HW / 2, HH - 62, 18, -.08);
   cutWindow(cx, wx);
   // inside pages: cream paper with grain
-  const page = (draw) => { const c = document.createElement('canvas'); c.width = HW; c.height = HH; const x = c.getContext('2d'); x.fillStyle = '#F7F1E6'; x.fillRect(0, 0, HW, HH); addGrain(x, HW, HH); x.strokeStyle = 'rgba(184,149,94,.55)'; x.lineWidth = 1; x.strokeRect(12, 12, HW - 24, HH - 24); draw(x); return c; };
+  const page = (draw) => { const c = document.createElement('canvas'); c.width = HW; c.height = HH; const x = c.getContext('2d'); x.fillStyle = sceneOf().c; x.fillRect(0, 0, HW, HH); addGrain(x, HW, HH); x.strokeStyle = 'rgba(184,149,94,.55)'; x.lineWidth = 1; x.strokeRect(12, 12, HW - 24, HH - 24); draw(x); return c; };
   // left page (inside of the cover): the same window at the top, mirrored, and the card in the space below it
   const y0 = wy + wh + 26, y1 = HH - 62;
   const TALL = { heart: 1.25, triangle: 1.2, diamond: 1.4, arch: 1.4, stamp: 1.35, rect: 1.3, oval: 1.3, circle: 1, square: 1, scallop: 1 };
@@ -2019,7 +2050,7 @@ function wrapAssets() {
   const left = page(x => {
     const [w, h] = fit(card, HW - 36, y1 - y0), X = (HW - w) / 2, Y = y0 + (y1 - y0 - h) / 2;
     x.save(); x.shadowColor = 'rgba(59,42,32,.22)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.drawImage(card, X, Y, w, h); x.restore();
-    x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 30);
+    x.fillStyle = sceneOf().dark ? '#f4ead8' : '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 30);
     doodle(x, 'postmark', 30, HH - 62, 13, -.18);
     doodle(x, 'heartStamp', HW - 28, HH - 60, 12, .12);
     const mx = HW - wx - ww;
@@ -2032,7 +2063,7 @@ function wrapAssets() {
     x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 8; x.shadowOffsetY = 2; x.drawImage(strip, SX, SY, sw, sh); x.restore();
     const p1 = [16, HH - 12], p2 = [HW - 12, HH - 12], p3 = [HW - 12, HH * .5];
     x.save(); x.beginPath(); x.moveTo(...p1); x.lineTo(...p3); x.lineTo(...p2); x.closePath();
-    x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 12; x.shadowOffsetX = -3; x.shadowOffsetY = -4; x.fillStyle = '#F3EADB'; x.fill(); x.restore();
+    x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 12; x.shadowOffsetX = -3; x.shadowOffsetY = -4; x.fillStyle = shade(sceneOf().c, sceneOf().dark ? 1.18 : .985); x.fill(); x.restore();
     x.save(); x.beginPath(); x.moveTo(...p1); x.lineTo(...p3); x.lineTo(...p2); x.closePath(); x.clip(); addGrain(x, HW, HH); x.restore();
     x.strokeStyle = 'rgba(184,149,94,.8)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p1[0] + 6, p1[1] - 4); x.lineTo(p3[0] - 3, p3[1] + 6); x.stroke();
     // doodles on the pocket and beside the strip
@@ -2047,13 +2078,13 @@ function wrapAssets() {
 }
 function drawWrapFrame(x, A, t) {
   const W = x.canvas.width, H = x.canvas.height, cy = H * .46, top = cy - HH / 2;
-  const sc = sceneOf(); x.fillStyle = sc.c; x.fillRect(0, 0, W, H); if (!sc.dark) addGrain(x, W, H);
+  x.fillStyle = '#efe4d3'; x.fillRect(0, 0, W, H); addGrain(x, W, H);
   const appear = ease(t / .7), open = ease((t - 1.1) / 1.8) - ease((t - 4.6) / 1.4); // 0 closed .. 1 open, then closed again
   const spine = W / 2 - HW / 2 * (1 - open);
   x.save(); x.globalAlpha = appear;
   x.translate(W / 2, cy); x.scale(.92 + .08 * appear, .92 + .08 * appear); x.translate(-W / 2, -cy);
   // shadow under the holder
-  x.save(); x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 30; x.shadowOffsetY = 12; x.fillStyle = '#F7F1E6';
+  x.save(); x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 30; x.shadowOffsetY = 12; x.fillStyle = sceneOf().c;
   x.fillRect(spine, top, HW, HH); x.restore();
   // right inside page (under the cover until it opens)
   x.drawImage(A.right, spine, top, HW, HH);
@@ -2073,7 +2104,7 @@ function drawWrapFrame(x, A, t) {
   if (open > .5) { const g = x.createLinearGradient(spine - 14, 0, spine + 14, 0); g.addColorStop(0, 'rgba(59,42,32,0)'); g.addColorStop(.5, 'rgba(59,42,32,.16)'); g.addColorStop(1, 'rgba(59,42,32,0)'); x.fillStyle = g; x.fillRect(spine - 14, top, 28, HH); }
   x.restore();
   const words = ease((t - 6.3) / .7);
-  if (words > 0) { x.globalAlpha = words; x.fillStyle = sceneOf().dark ? '#f4ead8' : '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .93); x.globalAlpha = 1; }
+  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .93); x.globalAlpha = 1; }
 }
 const WRAP_LEN = 7.2;
 async function playWrap(record) {
