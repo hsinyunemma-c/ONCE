@@ -132,6 +132,9 @@ button.quiet{background:none;border-color:transparent;text-decoration:underline;
 .printing~.pAfter,.printing+.pAfter{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.printing .pWin img{animation:none;transform:none}}
 #landing{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:clamp(20px,5svh,48px);padding:24px 16px 24px;text-align:center}
+/* one soft shine passes over ONCE from left to right when the page opens */
+@media (prefers-reduced-motion:no-preference){html.ready #landing .brand{background:linear-gradient(100deg,light-dark(#150d09,#fbf1e1) 0 42%,light-dark(#e3c48c,#ffffff) 50%,light-dark(#150d09,#fbf1e1) 58% 100%);background-size:300% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:onceShine 1.5s ease-in-out .7s 1 both}}
+@keyframes onceShine{from{background-position:100% 0}to{background-position:0 0}}
 .brand{margin:0;font:700 clamp(40px,11vw,56px)/1 'Playfair Display',Georgia,serif;letter-spacing:.18em;padding-left:.18em;color:light-dark(#150d09,#fbf1e1)}
 #landing svg{width:min(420px,88vw);height:auto;display:block;overflow:hidden}
 #landing .start{position:relative;z-index:1;top:calc(-0.6 * clamp(20px,5svh,48px));margin-top:6px;padding:0 48px}
@@ -1480,8 +1483,8 @@ $('allOver').onclick = () => { audioReady(); pc.text = ''; videoBlob = null; res
   if (!window.gsap || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const g = window.gsap, root = document.documentElement, $ = id => document.getElementById(id);
   root.classList.add('gsap');
-  // 1. the home page: the title stays still; Start and the line under it slide up gently
-  const intro = () => g.from(['#letsStart', '#landing .tag'], { y: 14, duration: .9, delay: .45, stagger: .12, ease: 'power3.out', clearProps: 'transform' });
+  // 1. the home page: the title and Start stay still; the line under Start slides up gently
+  const intro = () => g.from('#landing .tag', { y: 14, duration: .9, delay: .55, ease: 'power3.out', clearProps: 'transform' });
   if (root.classList.contains('ready')) intro();
   else new MutationObserver((m, o) => { if (root.classList.contains('ready')) { o.disconnect(); intro(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
   // 2. each new screen: its parts rise in, a little after one another
