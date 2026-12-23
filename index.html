@@ -109,14 +109,16 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 .wrapStage .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(100% - 24px),400px);background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 16px 40px rgba(59,42,32,.22);animation:panelUp .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes panelUp{from{opacity:0;transform:translate(-50%,-42%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @media (prefers-reduced-motion:reduce){.wrapStage .panel{animation:none}}
-.frGroup{display:grid;gap:10px}
+.frGroup{display:grid;gap:10px;min-width:0}
 .frGroup h3{margin:0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
-.frGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;justify-items:center;align-items:start}
+.frGrid{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:8px 6px 14px;scrollbar-width:none}
+.frGrid::-webkit-scrollbar{display:none}
+.frGrid .frItem{flex:0 0 auto;width:min(30vw,118px)!important;scroll-snap-align:start}
 .frUse{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--card) 35%);width:100%}
 .redoRow button{min-width:52px;padding:0 16px!important}
 button.quiet{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
 .frItem{width:100%;display:grid!important;justify-items:center;padding:0!important;border:0!important;background:none!important;min-height:0!important;border-radius:8px!important;position:relative}
-.frItem img{width:min(100%,96px);height:auto;display:block;border-radius:6px;box-shadow:0 8px 24px rgba(59,42,32,.22);outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s}
+.frItem img{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 8px 24px rgba(59,42,32,.22);outline:3px solid transparent;outline-offset:3px;transition:outline-color .15s}
 .frItem[aria-checked=true] img{outline-color:var(--choc)}
 .frUseOld{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 35%);width:100%;justify-content:center}
 .printer{display:grid;justify-items:center;gap:0}
