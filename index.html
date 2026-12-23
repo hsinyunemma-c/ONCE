@@ -1483,10 +1483,7 @@ $('allOver').onclick = () => { audioReady(); pc.text = ''; videoBlob = null; res
   if (!window.gsap || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   const g = window.gsap, root = document.documentElement, $ = id => document.getElementById(id);
   root.classList.add('gsap');
-  // 1. the home page: the title and Start stay still; the line under Start slides up gently
-  const intro = () => g.from('#landing .tag', { y: 14, duration: .9, delay: .55, ease: 'power3.out', clearProps: 'transform' });
-  if (root.classList.contains('ready')) intro();
-  else new MutationObserver((m, o) => { if (root.classList.contains('ready')) { o.disconnect(); intro(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  // 1. the home page stays still (only the CSS shine passes over ONCE)
   // 2. each new screen: its parts rise in, a little after one another
   const screens = ['modes', 'countScreen', 'shapeScreen', 'booth', 'filters', 'frames', 'result', 'pcShape', 'pcWrite', 'pcStyle', 'wrapPick', 'wrapDone'].map($).filter(Boolean);
   const shown = el => !el.classList.contains('hide') && !(el.closest('.hide'));
