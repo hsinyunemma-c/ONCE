@@ -1419,46 +1419,58 @@ function doodle(x, kind, cx, cy, s, rot = 0, flip = false) {
 // ---- the strip holder: a fold-open paper folder, the card on the left, the strip tucked in on the right ----
 const HW = 300, HH = 600; // one panel of the holder
 function wrapAssets() {
-  // the card fills the tall left page: shapes that can stretch get taller, round ones fill the width
-  const TALL = { heart: 1.4, triangle: 1.35, diamond: 1.6, arch: 1.6, stamp: 1.55, rect: 1.5, oval: 1.45, circle: 1, square: 1, scallop: 1 };
-  const cw = (HW - 28) * 2, ch = Math.min(cw * (TALL[pc.shape] || 1), (HH - 110) * 2);
-  const card = renderCard('front', 1, { ...pc, size: [Math.round(cw), Math.round(ch)] }), strip = stripCanvas || buildStrip(fImgs, frPick);
-  // outside cover: the chosen paper, with a small cream label
+  const strip = stripCanvas || buildStrip(fImgs, frPick);
+  const fit = (img, bw, bh) => { const k = Math.min(bw / img.width, bh / img.height); return [img.width * k, img.height * k]; };
+  // where the strip sits on the right page, and the window over its top photos (same spot on the cover, which closes over it)
+  const [sw, sh] = fit(strip, 160, HH - 64), SX = (HW - sw) / 2, SY = 32;
+  const wx = SX + 6, wy = SY + 6, ww = sw - 12, wh = Math.min(sh * .42, 240);
+  const cutWindow = (x, X) => { x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.roundRect(X, wy, ww, wh, 6); x.fill(); x.restore();
+    x.strokeStyle = '#b8955e'; x.lineWidth = 1.4; x.beginPath(); x.roundRect(X - 5, wy - 5, ww + 10, wh + 10, 9); x.stroke(); };
+  // outside cover: the chosen paper, a window onto the photos, a small cream label and a few doodles
   const cover = document.createElement('canvas'); cover.width = HW; cover.height = HH; const cx = cover.getContext('2d');
   pattern(cx, pc.wrap, HW, HH, 1.1);
-  const lw = 150, lh = 64, lx = (HW - lw) / 2, ly = HH * .42;
+  const lw = 150, lh = 60, lx = (HW - lw) / 2, ly = Math.min(HH - 150, wy + wh + 46);
   cx.save(); cx.shadowColor = 'rgba(0,0,0,.18)'; cx.shadowBlur = 8; cx.shadowOffsetY = 2; cx.fillStyle = '#F7F1E6'; cx.fillRect(lx, ly, lw, lh); cx.restore();
   cx.strokeStyle = '#b8955e'; cx.lineWidth = 1.5; cx.strokeRect(lx + 6, ly + 6, lw - 12, lh - 12);
-  cx.fillStyle = '#3B2A20'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = "700 26px 'Playfair Display', Georgia, serif";
-  cx.save(); cx.translate(HW / 2, ly + lh / 2 + 1); cx.fillText('O N C E', 0, 0); cx.restore();
+  cx.fillStyle = '#3B2A20'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = "700 24px 'Playfair Display', Georgia, serif";
+  cx.fillText('O N C E', HW / 2, ly + lh / 2 + 1);
+  cx.fillStyle = '#F7F1E6'; cx.font = "400 13px 'Playfair Display', Georgia, serif"; cx.fillText(today(), HW / 2, ly + lh + 22);
+  doodle(cx, 'star', lx - 16, ly + 8, 8); doodle(cx, 'star', lx + lw + 14, ly + lh - 6, 6);
+  doodle(cx, 'heartStamp', HW / 2, HH - 62, 18, -.08);
+  cutWindow(cx, wx);
   // inside pages: cream paper with grain
   const page = (draw) => { const c = document.createElement('canvas'); c.width = HW; c.height = HH; const x = c.getContext('2d'); x.fillStyle = '#F7F1E6'; x.fillRect(0, 0, HW, HH); addGrain(x, HW, HH); x.strokeStyle = 'rgba(184,149,94,.55)'; x.lineWidth = 1; x.strokeRect(12, 12, HW - 24, HH - 24); draw(x); return c; };
-  const fit = (img, bw, bh) => { const k = Math.min(bw / img.width, bh / img.height); return [img.width * k, img.height * k]; };
-  const corners = (x, X, Y, w, h, d) => { // paper photo corners holding a picture
-    x.fillStyle = '#e9dcc6'; x.strokeStyle = 'rgba(59,42,32,.18)'; x.lineWidth = 1;
-    [[X, Y, 1, 1], [X + w, Y, -1, 1], [X, Y + h, 1, -1], [X + w, Y + h, -1, -1]].forEach(([px, py, sx, sy]) => {
-      x.beginPath(); x.moveTo(px - sx * 4, py - sy * 4); x.lineTo(px + sx * d, py - sy * 4); x.lineTo(px - sx * 4, py + sy * d); x.closePath(); x.fill(); x.stroke();
-    });
-  };
+  // left page (inside of the cover): the same window at the top, mirrored, and the card in the space below it
+  const y0 = wy + wh + 26, y1 = HH - 62;
+  const TALL = { heart: 1.25, triangle: 1.2, diamond: 1.4, arch: 1.4, stamp: 1.35, rect: 1.3, oval: 1.3, circle: 1, square: 1, scallop: 1 };
+  const cw = (HW - 36) * 2, chh = Math.min(cw * (TALL[pc.shape] || 1), (y1 - y0) * 2);
+  const card = renderCard('front', 1, { ...pc, size: [Math.round(Math.min(cw, chh / (TALL[pc.shape] || 1))), Math.round(chh)] });
   const left = page(x => {
-    const [w, h] = fit(card, HW - 20, HH - 96), X = (HW - w) / 2, Y = Math.max(22, (HH - 70 - h) / 2 + 4);
+    const [w, h] = fit(card, HW - 36, y1 - y0), X = (HW - w) / 2, Y = y0 + (y1 - y0 - h) / 2;
     x.save(); x.shadowColor = 'rgba(59,42,32,.22)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.drawImage(card, X, Y, w, h); x.restore();
-    x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 34);
-    doodle(x, 'postmark', 50, HH - 46, 21, -.18);
-    doodle(x, 'heartStamp', HW - 42, HH - 50, 19, .12);
-    doodle(x, 'star', HW - 26, 26, 7); doodle(x, 'star', 24, 34, 5);
+    x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 30);
+    doodle(x, 'postmark', 46, HH - 38, 16, -.18);
+    doodle(x, 'heartStamp', HW - 38, HH - 40, 14, .12);
+    const mx = HW - wx - ww;
+    doodle(x, 'star', mx - 22, wy + 18, 7); doodle(x, 'star', mx + ww + 20, wy + wh - 20, 6);
+    doodle(x, 'camera', mx + ww + 26, wy + 40, 13, .12);
+    cutWindow(x, mx);
   });
+  // right page: the strip, held at the bottom by a diagonal corner pocket
   const right = page(x => {
-    const [w, h] = fit(strip, HW - 90, HH - 90), X = (HW - w) / 2, Y = (HH - h) / 2;
-    x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 8; x.shadowOffsetY = 2; x.drawImage(strip, X, Y, w, h); x.restore();
-    corners(x, X, Y, w, h, 26);
-    // doodles in the free space beside the strip
-    const side = X - 12, rs = Math.max(10, Math.min(18, side * .45));
-    doodle(x, 'bow', HW / 2, Math.max(18, Y - 14), 12);
-    doodle(x, 'camera', X / 2 + 4, Y + h * .22, rs * .9, -.12);
-    doodle(x, 'star', X / 2, Y + h * .55, rs * .5);
-    doodle(x, 'star', HW - X / 2, Y + h * .35, rs * .42);
-    doodle(x, 'heartStamp', HW - X / 2, Y + h * .8, rs * .85, .14);
+    x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 8; x.shadowOffsetY = 2; x.drawImage(strip, SX, SY, sw, sh); x.restore();
+    const p1 = [16, HH - 12], p2 = [HW - 12, HH - 12], p3 = [HW - 12, HH * .5];
+    x.save(); x.beginPath(); x.moveTo(...p1); x.lineTo(...p3); x.lineTo(...p2); x.closePath();
+    x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 12; x.shadowOffsetX = -3; x.shadowOffsetY = -4; x.fillStyle = '#F3EADB'; x.fill(); x.restore();
+    x.save(); x.beginPath(); x.moveTo(...p1); x.lineTo(...p3); x.lineTo(...p2); x.closePath(); x.clip(); addGrain(x, HW, HH); x.restore();
+    x.strokeStyle = 'rgba(184,149,94,.8)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(p1[0] + 6, p1[1] - 4); x.lineTo(p3[0] - 3, p3[1] + 6); x.stroke();
+    // doodles on the pocket and beside the strip
+    doodle(x, 'postmark', HW - 70, HH - 52, 18, -.15, true);
+    doodle(x, 'heartStamp', HW - 40, HH - 128, 13, .15);
+    doodle(x, 'bow', HW / 2, 20, 11);
+    const side = SX - 12;
+    doodle(x, 'star', SX / 2, SY + sh * .3, Math.min(8, side * .35));
+    doodle(x, 'star', HW - SX / 2, SY + sh * .18, Math.min(7, side * .3));
   });
   // the sleeve: slim ivory paper, beaded script ONCE, little gold stars, and a stamp-edged window showing one of the photos
   const SW = HW + 30, SH = HH - 64, sl = document.createElement('canvas'); sl.width = SW + 40; sl.height = SH + 40;
@@ -1475,12 +1487,12 @@ function wrapAssets() {
   sx.font = "400 12px 'Playfair Display', Georgia, serif"; sx.fillText(today(), SW / 2, 184);
   [[46, 52, 9], [SW - 44, 132, 11], [SW - 70, 40, 6], [36, 210, 7]].forEach(([a1, b1, r1]) => { star5(sx, a1, b1, r1, '#c9a86a'); sx.globalAlpha = .55; star5(sx, a1 - r1 * .12, b1 - r1 * .15, r1 * .38, '#f6e3b0'); sx.globalAlpha = 1; });
   // stamp-edged window with the first photo
-  const wx = 46, wy = 214, ww = SW - 92, wh = SH - 214 - 40;
-  sx.save(); sx.shadowColor = 'rgba(59,42,32,.18)'; sx.shadowBlur = 6; sx.fillStyle = '#e2c27f'; sx.fillRect(wx, wy, ww, wh); sx.restore();
+  const vx = 46, vy = 214, vw = SW - 92, vh = SH - 214 - 40;
+  sx.save(); sx.shadowColor = 'rgba(59,42,32,.18)'; sx.shadowBlur = 6; sx.fillStyle = '#e2c27f'; sx.fillRect(vx, vy, vw, vh); sx.restore();
   sx.fillStyle = '#F4ECDD'; const pr = 4.5, pst = 13;
-  for (let i = wx + pst / 2; i < wx + ww; i += pst) { sx.beginPath(); sx.arc(i, wy, pr, 0, 7); sx.arc(i, wy + wh, pr, 0, 7); sx.fill(); }
-  for (let j = wy + pst / 2; j < wy + wh; j += pst) { sx.beginPath(); sx.arc(wx, j, pr, 0, 7); sx.arc(wx + ww, j, pr, 0, 7); sx.fill(); }
-  const ph = (fImgs && fImgs[0]) || null, ix = wx + 12, iy = wy + 12, iw = ww - 24, ih = wh - 24;
+  for (let i = vx + pst / 2; i < vx + vw; i += pst) { sx.beginPath(); sx.arc(i, vy, pr, 0, 7); sx.arc(i, vy + vh, pr, 0, 7); sx.fill(); }
+  for (let j = vy + pst / 2; j < vy + vh; j += pst) { sx.beginPath(); sx.arc(vx, j, pr, 0, 7); sx.arc(vx + vw, j, pr, 0, 7); sx.fill(); }
+  const ph = (fImgs && fImgs[0]) || null, ix = vx + 12, iy = vy + 12, iw = vw - 24, ih = vh - 24;
   sx.save(); sx.beginPath(); sx.rect(ix, iy, iw, ih); sx.clip();
   if (ph) { const k = Math.max(iw / ph.width, ih / ph.height); sx.drawImage(ph, ix + (iw - ph.width * k) / 2, iy + (ih - ph.height * k) / 2, ph.width * k, ph.height * k); }
   else { sx.fillStyle = '#d9cbb6'; sx.fillRect(ix, iy, iw, ih); }
