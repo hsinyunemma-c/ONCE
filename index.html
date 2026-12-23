@@ -1077,7 +1077,7 @@ const CUTE = {
 };
 function cuteStrip(imgs, id, zk = 1) {
   const F = CUTE[id], n = imgs.length, W = 600, side = 100, top = 78, gap = 64, foot = 270;
-  const pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width), H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap;
+  const pw = W - side * 2, ph = pw, H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap; // square photo cells on every cute frame
   const c = mkC(W * zk, H * zk), x = c.getContext('2d'); x.scale(zk, zk);
   F.bg(x, W, H);
   imgs.forEach((s, i) => photo(x, s, F.win, side, top + i * (ph + gap), pw, ph, { border: F.border, borderCol: F.borderCol, ink: F.ink ? INK : null, inkW: 3, shadow: true }));
@@ -1085,9 +1085,9 @@ function cuteStrip(imgs, id, zk = 1) {
   let k = 0, wi = 0;
   for (let i = 0; i < n; i++) {
     const y = top + i * (ph + gap);
-    dd(x, F.kit[k++ % F.kit.length], side * .5, y + ph * rnd(.12, .3), 112, F.c);
+    dd(x, F.kit[k++ % F.kit.length], side * .62, y + ph * rnd(.12, .3), 112, F.c);
     dd(x, F.kit[k++ % F.kit.length], side * .5 + 4, y + ph * rnd(.62, .82), 92, F.c);
-    dd(x, F.kit[k++ % F.kit.length], W - side * .5, y + ph * rnd(.4, .6), 112, F.c);
+    dd(x, F.kit[k++ % F.kit.length], W - side * .62, y + ph * rnd(.4, .6), 112, F.c);
     if (i % 2 === 0) dd(x, F.kit[k++ % F.kit.length], side + pw - 4, y + 6, 104, F.c);
     else dd(x, F.kit[k++ % F.kit.length], side + 6, y + ph - 4, 100, F.c);
     if (i < n - 1) { dd(x, pick(['sparkle', 'star', 'heart', 'swirl']), W - side - pw * rnd(.1, .25), y + ph + gap / 2, 52, F.c); dd(x, F.kit[k++ % F.kit.length], side + pw * rnd(.3, .45), y + ph + gap / 2, 64, F.c); }
