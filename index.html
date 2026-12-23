@@ -133,7 +133,7 @@ button.quiet{background:none;border-color:transparent;text-decoration:underline;
 @media (prefers-reduced-motion:reduce){.printing .pWin img{animation:none;transform:none}}
 #landing{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:clamp(20px,5svh,48px);padding:24px 16px 24px;text-align:center}
 /* one soft shine passes over ONCE from left to right when the page opens */
-@media (prefers-reduced-motion:no-preference){html.ready #landing .brand{background-image:linear-gradient(100deg,#150d09 0%,#150d09 38%,#8a6a3a 44%,#f3d48f 50%,#8a6a3a 56%,#150d09 62%,#150d09 100%);background-size:320% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;-webkit-animation:onceShine 2s ease-in-out 1s 1 both;animation:onceShine 2s ease-in-out 1s 1 both}}
+@media (prefers-reduced-motion:no-preference){html.ready #landing .brand{background-image:linear-gradient(100deg,#150d09 0%,#150d09 38%,#8a6a3a 44%,#f3d48f 50%,#8a6a3a 56%,#150d09 62%,#150d09 100%);background-size:320% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;-webkit-animation:onceShine 2s ease-in-out .3s 1 both;animation:onceShine 2s ease-in-out .3s 1 both}}
 @media (prefers-reduced-motion:no-preference) and (prefers-color-scheme:dark){html.ready #landing .brand{background-image:linear-gradient(100deg,#fbf1e1 0%,#fbf1e1 38%,#e9c98a 44%,#fff6dc 50%,#e9c98a 56%,#fbf1e1 62%,#fbf1e1 100%)}}
 @-webkit-keyframes onceShine{from{background-position:100% 0}to{background-position:0 0}}
 @keyframes onceShine{from{background-position:100% 0}to{background-position:0 0}}
@@ -146,7 +146,7 @@ button.quiet{background:none;border-color:transparent;text-decoration:underline;
 .start:hover{background:#2a1c15}
 .tag{margin:0;white-space:nowrap;font:400 clamp(12.6px,3.78vw,16.2px) 'Playfair Display',Georgia,serif;color:light-dark(#5a4034,#e9d6c4)}
 #stripOut{transform:translateY(-104px)}
-html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwards}
+html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) 2.4s forwards}
 @keyframes stripOut{0%{transform:translateY(-104px)}35%{transform:translateY(-62px)}45%{transform:translateY(-58px)}100%{transform:translateY(0)}}
 #curtain{transition:transform 1.15s cubic-bezier(.65,0,.25,1);transform-box:fill-box;transform-origin:100% 0}
 .opening #curtain{transform:scaleX(.16)}
