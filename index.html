@@ -364,12 +364,11 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
         </div>
         <div class="saveBlock hide" id="saveBlock">
           <p class="pAsk">Where should it go?</p>
-          <div class="row"><button class="main" id="saveBtn">Save to Photos</button><button id="shareBtn">Share</button></div>
-          <p class="note">Share opens Instagram, Messages, LINE, WhatsApp or Mail.</p>
+          <div class="row"><button class="main" id="saveBtn">Save or share</button></div>
+          <p class="note">On your phone, choose Save Image for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
           <p class="note" id="saveNote" aria-live="polite"></p>
         </div>
-        <p class="pLabel">Redo one photo</p>
-        <div class="row redoRow" id="redoRow"></div>
+        <div class="row redoRow hide" id="redoRow"></div>
         <div class="row"><button class="quiet" id="againBtn">Start over</button></div>
       </div>
     </div>
@@ -410,8 +409,8 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
     <div class="panel hide" id="wrapPanel">
       <p class="pAsk">Your Once is ready.</p>
       <p class="note">You’ll get the strip, your card and the video.</p>
-      <div class="row"><button class="main" id="allSave">Save to Photos</button><button id="allShare">Share</button></div>
-      <p class="note">Share opens Instagram, Messages, LINE, WhatsApp or Mail.</p>
+      <div class="row"><button class="main" id="allSave">Save or share</button></div>
+      <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
       <p class="note" id="allNote" aria-live="polite"></p>
       <div class="row"><button class="quiet" id="wrapAgain">Watch again</button><button class="quiet" id="allOver">Start over</button></div>
     </div>
@@ -662,20 +661,12 @@ const fById = id => FILTERS.find(f => f.id === id);
 let sample = null;
 function sampleImg() {
   if (sample) return sample;
+  // a plain stand-in (soft light, no drawing), only used before the camera shows a frame
   const c = document.createElement('canvas'); c.width = 300; c.height = 400; const x = c.getContext('2d');
-  const bg = x.createLinearGradient(0, 0, 0, 400); bg.addColorStop(0, '#d9d2c6'); bg.addColorStop(1, '#a89c8c'); x.fillStyle = bg; x.fillRect(0, 0, 300, 400);
-  x.fillStyle = 'rgba(255,255,255,.18)'; for (let i = 0; i < 300; i += 18) x.fillRect(i, 0, 7, 400);
-  const person = (cx, hair, top) => {
-    x.fillStyle = top; x.beginPath(); x.ellipse(cx, 420, 78, 120, 0, 0, 7); x.fill();
-    x.fillStyle = '#e8c3aa'; x.fillRect(cx - 13, 230, 26, 40);
-    x.fillStyle = hair; x.beginPath(); x.ellipse(cx, 200, 56, 72, 0, 0, 7); x.fill(); x.fillRect(cx - 56, 200, 112, 110);
-    x.fillStyle = '#f0cdb6'; x.beginPath(); x.ellipse(cx, 196, 42, 52, 0, 0, 7); x.fill();
-    x.fillStyle = '#e7a6a0'; x.beginPath(); x.ellipse(cx - 20, 214, 9, 5, 0, 0, 7); x.ellipse(cx + 20, 214, 9, 5, 0, 0, 7); x.fill();
-    x.fillStyle = '#2d221d'; x.beginPath(); x.arc(cx - 15, 194, 3.5, 0, 7); x.arc(cx + 15, 194, 3.5, 0, 7); x.fill();
-    x.strokeStyle = '#b5615d'; x.lineWidth = 3; x.beginPath(); x.arc(cx, 220, 9, .2, Math.PI - .2); x.stroke();
-    x.fillStyle = hair; x.beginPath(); x.ellipse(cx, 158, 46, 22, 0, Math.PI, 0); x.fill();
-  };
-  person(98, '#3a2a22', '#9fb3c8'); person(206, '#1f1916', '#f3efe6');
+  const bg = x.createLinearGradient(0, 0, 300, 400); bg.addColorStop(0, '#d8c3b0'); bg.addColorStop(.55, '#9c8676'); bg.addColorStop(1, '#4a3a31'); x.fillStyle = bg; x.fillRect(0, 0, 300, 400);
+  [[80, 90, 90, '255,236,214', .55], [230, 150, 70, '214,170,160', .45], [150, 300, 110, '120,150,140', .35], [40, 330, 60, '240,214,170', .4]].forEach(([cx, cy, r, col, a]) => {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(0, 0, 300, 400);
+  });
   return sample = c;
 }
 const raf = window.requestAnimationFrame ? f => requestAnimationFrame(f) : f => setTimeout(() => f(Date.now()), 33);
@@ -732,7 +723,7 @@ function liveFrame(w, h) {
   return grab(sampleImg(), 300, 400, false, w, h);
 }
 function openFilters() {
-  hideNoteSteps();
+  hideNoteSteps(); thumbsLive = false;
   if (pending) answer('cancel');
   stopLoop(); hideStill(); endConfirm();
   $('booth').classList.add('hide'); $('result').classList.add('hide'); $('filters').classList.remove('hide');
@@ -752,20 +743,37 @@ async function enterCamera() {
 // photos are taken without a filter; the filter comes after
 // live preview: the chosen filter and the same skin smoothing as the saved photo
 let liveDrawn = '';
+let thumbsLive = false;
 function startLive() {
   stopLoop();
   const cv = $('liveFx'), onFilters = !$('filters').classList.contains('hide');
   if ((!stream && !onFilters) || $('view').querySelector('img.lastShot')) { cv.classList.add('hide'); return; }
   cv.width = 270; cv.height = Math.round(270 * R()); cv.classList.remove('hide'); liveDrawn = '';
-  const me = ++loopOn; let last = 0;
+  const me = ++loopOn; let last = 0, since = 0, good = 0;
+  const v = $('cam');
   const step = t => {
     if (me !== loopOn) return; raf(step);
     if (t - last < 50) return; last = t;
-    const v = $('cam'); let src;
-    if (stream && v.videoWidth) src = smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height));
-    else if (!stream) { if (liveDrawn === fPick) return; liveDrawn = fPick; src = grab(sampleImg(), 300, 400, false, cv.width, cv.height); }
-    else return;
-    cv.getContext('2d').drawImage(applyFilter(src, fById(fPick), cv.width, cv.height), 0, 0);
+    const x = cv.getContext('2d');
+    if (stream) {
+      if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { } }
+      if (!v.videoWidth) {
+        // no frame yet: show the camera itself instead of an empty box
+        if (!since) since = t; if (t - since > 1200) cv.classList.add('hide');
+        return;
+      }
+      x.drawImage(applyFilter(smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height)), fById(fPick), cv.width, cv.height), 0, 0);
+      if (good < 3) {
+        // check that the frame really arrived; if this browser draws nothing, show the plain camera
+        let ok = true; try { ok = x.getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data[3] > 0; } catch (e) { }
+        if (ok) { good++; cv.classList.remove('hide'); if (onFilters && !thumbsLive) { thumbsLive = true; buildThumbs(); pickFilter(fPick); } }
+        else cv.classList.add('hide');
+      }
+      return;
+    }
+    if (!fallback) { if (liveDrawn !== 'dark') { liveDrawn = 'dark'; x.fillStyle = '#3b2a20'; x.fillRect(0, 0, cv.width, cv.height); } return; }
+    if (liveDrawn === fPick) return; liveDrawn = fPick;
+    x.drawImage(applyFilter(grab(sampleImg(), 300, 400, false, cv.width, cv.height), fById(fPick), cv.width, cv.height), 0, 0);
   };
   raf(step);
 }
@@ -774,6 +782,7 @@ function goShoot() {
   $('filters').classList.add('hide'); placeView('booth'); reset();
 }
 $('useFilter').onclick = goShoot;
+$('view').addEventListener('click', () => { const v = $('cam'); if (stream && v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { } } });
 const FRAMES = [
   { id: 'burgundy', name: 'Burgundy' },
   { id: 'doodle', name: 'Black doodle' },
@@ -1121,7 +1130,7 @@ $('pickIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; 
 $('resetBtn').onclick = reset;
 $('againBtn').onclick = () => { audioReady(); reset(); };
 $('saveBtn').onclick = saveStrip;
-$('shareBtn').onclick = shareStrip;
+
 drawSlots();
 // ===== Leave a note: card, style, wrapping, video, save and share =====
 const NOTE_STEPS = ['pcShape', 'pcWrite', 'pcStyle', 'wrapPick', 'wrapDone'];
@@ -1405,7 +1414,7 @@ async function saveFiles(files, note) {
     const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 8000);
     await sleep(600);
   }
-  $(note).textContent = 'Saved. On a phone, Share also lets you choose Save to Photos.';
+  $(note).textContent = 'Saved.';
 }
 async function shareFiles(files, note) {
   const tries = [files, files.filter(f => !f.type.startsWith('video'))];
@@ -1424,7 +1433,7 @@ $('pcStyleNext').onclick = openWraps;
 $('wrapGo').onclick = () => { videoBlob = null; showStep('wrapDone'); playWrap(true); };
 $('wrapAgain').onclick = () => playWrap(false);
 $('allSave').onclick = async () => saveFiles(await bundle(), 'allNote');
-$('allShare').onclick = async () => shareFiles(await bundle(), 'allNote');
+
 $('allOver').onclick = () => { audioReady(); pc.text = ''; videoBlob = null; reset(); };
 }
 </script>
