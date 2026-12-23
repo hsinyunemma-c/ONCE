@@ -8,7 +8,7 @@
 <style>html.loading body{opacity:0}body{transition:opacity .2s ease}</style>
 <script>document.documentElement.classList.add('loading');(function(){var done=function(){var r=document.documentElement;r.classList.remove('loading');r.classList.add('ready')};var t=setTimeout(done,450);window.addEventListener('load',function(){((document.fonts&&document.fonts.ready)||Promise.resolve()).then(function(){clearTimeout(t);requestAnimationFrame(done)})})})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Playfair+Display:wght@400;700&family=Great+Vibes&family=Gaegu:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Playfair+Display:wght@400;700&family=Great+Vibes&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efe4d3,#241712);--wine:light-dark(#7B5E4A,#D1B89A);--choc:light-dark(#3B2A20,#D1B89A);--deep:light-dark(#3B2A20,#F2E7D5);--ink:light-dark(#3B2A20,#F2E7D5);--soft:light-dark(#F2E7D5,#3a2a20);--card:light-dark(#FAF7F0,#2c2019);--line:light-dark(#D1B89A,#5a4636);--on:light-dark(#FAF7F0,#2a1d16)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -113,7 +113,7 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 .frGroup h3{margin:0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
 .frGrid{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:8px 6px 14px;scrollbar-width:none}
 .frGrid::-webkit-scrollbar{display:none}
-.frGrid .frItem{flex:0 0 auto;width:min(30vw,118px)!important;scroll-snap-align:start}
+.frGrid .frItem{flex:0 0 auto;width:min(21vw,82px)!important;scroll-snap-align:start}
 .frUse{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--card) 35%);width:100%}
 .redoRow button{min-width:52px;padding:0 16px!important}
 button.quiet{background:none;border-color:transparent;text-decoration:underline;text-underline-offset:4px}
@@ -709,6 +709,7 @@ const FILTERS = [
 ];
 let fPick = 'original';
 const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
+const NOISE = Float32Array.from({ length: 4096 }, () => Math.random() - .5);
 function applyFilter(src, f, W, H) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.drawImage(src, 0, 0, W, H);
@@ -721,7 +722,7 @@ function applyFilter(src, f, W, H) {
   }
   const im = x.getImageData(0, 0, W, H), d = im.data, cx = W / 2, cy = H / 2, R2 = cx * cx + cy * cy;
   const exp = f.exp || 1, con = f.con || 1, sat = f.sat == null ? 1 : f.sat, lift = f.lift || 0, vig = f.vig || 0, gr = f.grain || 0, warm = f.warm || 0;
-  const sh = f.sh || [0, 0, 0], hi = f.hi || [0, 0, 0];
+  const sh = f.sh || [0, 0, 0], hi = f.hi || [0, 0, 0], nOff = (Math.random() * 4096) | 0;
   for (let i = 0, p = 0; i < d.length; i += 4, p++) {
     let r = d[i] * exp, g = d[i + 1] * exp, b = d[i + 2] * exp;
     r = (r - 128) * con + 128; g = (g - 128) * con + 128; b = (b - 128) * con + 128;
@@ -736,7 +737,7 @@ function applyFilter(src, f, W, H) {
     const t = Math.min(1, Math.max(0, L / 255)), u = 1 - t;
     r += sh[0] * u + hi[0] * t; g += sh[1] * u + hi[1] * t; b += sh[2] * u + hi[2] * t;
     if (vig) { const px = p % W - cx, py = (p / W | 0) - cy, m = 1 - vig * Math.pow((px * px + py * py) / R2, 1.2); r *= m; g *= m; b *= m; }
-    if (gr) { const n = (Math.random() - .5) * gr; r += n; g += n; b += n; }
+    if (gr) { const n = NOISE[(p + nOff) & 4095] * gr; r += n; g += n; b += n; }
     d[i] = clamp(r); d[i + 1] = clamp(g); d[i + 2] = clamp(b);
   }
   x.putImageData(im, 0, 0);
@@ -845,7 +846,7 @@ function startLive() {
   const v = $('cam');
   const step = t => {
     if (me !== loopOn) return; raf(step);
-    if (t - last < 50) return; last = t;
+    if (t - last < 85) return; last = t;
     const x = cv.getContext('2d');
     if (stream) {
       if (v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { } }
@@ -854,7 +855,7 @@ function startLive() {
         if (!since) since = t; if (t - since > 1200) cv.classList.add('hide');
         return;
       }
-      x.drawImage(applyFilter(TOG ? togLive(v, cv.width, cv.height) : smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height)), fById(fPick), cv.width, cv.height), 0, 0);
+      x.drawImage(applyFilter(TOG ? togLive(v, cv.width, cv.height, t) : grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height), fById(fPick), cv.width, cv.height), 0, 0);
       if (TOG && TOG.role === 'a') spotOn(x, 0, 0, cv.width, cv.height, 'Your friend', false);
       if (good < 3) {
         // check that the frame really arrived; if this browser draws nothing, show the plain camera
@@ -939,12 +940,18 @@ function crayon(x, col, w, path) {
   x.restore();
 }
 function cfill(x, col, path) {
-  x.save(); path(); x.fillStyle = col; x.fill(); x.clip();
-  x.globalAlpha = .13; x.strokeStyle = '#fff'; x.lineWidth = 1.4;
-  const b = 400; for (let i = -b; i < b; i += 5) { x.beginPath(); x.moveTo(i + rnd(-200, 200), -b + 600); x.lineTo(i + b + rnd(-200, 200), b - 600 + 1200); x.stroke(); }
+  x.save(); path(); x.fillStyle = col; x.fill();
+  x.globalAlpha = .5; x.fillStyle = x.createPattern(hatch(), 'repeat'); x.fill();
   x.restore();
 }
 // one shape, filled in crayon and outlined in marker
+let hatchC = null;
+function hatch() {
+  if (hatchC) return hatchC;
+  const c = mkC(24, 24), x = c.getContext('2d'); x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 1.3;
+  for (let i = -24; i < 48; i += 5) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 24, 24); x.stroke(); }
+  return hatchC = c;
+}
 function shape(x, fill, ink, w, path) { if (fill) cfill(x, fill, path); if (ink) crayon(x, ink, w, path); }
 function wobbleCircle(x, cx, cy, r) { x.beginPath(); for (let i = 0; i <= 24; i++) { const t = i / 24 * Math.PI * 2, rr = r * (1 + Math.sin(t * 3 + cx) * .03); const px = cx + Math.cos(t) * rr, py = cy + Math.sin(t) * rr; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); }
 function starPath(x, cx, cy, r, k = .45, pts = 5) { x.beginPath(); for (let i = 0; i < pts * 2; i++) { const t = -Math.PI / 2 + i * Math.PI / pts, rr = i % 2 ? r * k : r; x.lineTo(cx + Math.cos(t) * rr, cy + Math.sin(t) * rr); } x.closePath(); }
@@ -1065,10 +1072,10 @@ const CUTE = {
   berry: { bg: (x, W, H) => bgCheck(x, W, H, '#fff4f6', '#f6c2cf', 26), win: 'round', border: 8, borderCol: '#fff', ink: true, c: { pink: '#f6a9bd', yellow: '#f7d96c', blue: '#a5c9ee', red: '#e5485d' }, kit: ['strawberry', 'cherry', 'envelope', 'heart', 'strawberry', 'sparkle'], words: ['berry cute', 'love you'], foot: 'strawberry', footWord: 'love you', logo: '#e5485d' },
   ocean: { bg: (x, W, H) => bgStripes(x, W, H, '#f8fcff', '#8fbde8', 16, true), win: 'wave', border: 8, borderCol: '#fff', c: { pink: '#f7bccc', yellow: '#f6d96a', blue: '#9cc6ee' }, kit: ['note', 'star', 'boat', 'note', 'sparkle', 'cloud'], words: ['la la la', 'sing!'], foot: 'boat', footWord: 'sing with me', logo: '#4f86c0' }
 };
-function cuteStrip(imgs, id) {
+function cuteStrip(imgs, id, zk = 1) {
   const F = CUTE[id], n = imgs.length, W = 600, side = 100, top = 78, gap = 64, foot = 270;
   const pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width), H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap;
-  const c = mkC(W, H), x = c.getContext('2d');
+  const c = mkC(W * zk, H * zk), x = c.getContext('2d'); x.scale(zk, zk);
   F.bg(x, W, H);
   imgs.forEach((s, i) => photo(x, s, F.win, side, top + i * (ph + gap), pw, ph, { border: F.border, borderCol: F.borderCol, ink: F.ink ? INK : null, inkW: 3, shadow: true }));
   // doodles in the margins and on the corners, words in bubbles
@@ -1080,22 +1087,22 @@ function cuteStrip(imgs, id) {
     dd(x, F.kit[k++ % F.kit.length], W - side * .5, y + ph * rnd(.4, .6), 112, F.c);
     if (i % 2 === 0) dd(x, F.kit[k++ % F.kit.length], side + pw - 4, y + 6, 104, F.c);
     else dd(x, F.kit[k++ % F.kit.length], side + 6, y + ph - 4, 100, F.c);
-    if (i < n - 1) { dd(x, pick(['sparkle', 'star', 'heart', 'swirl']), W - side - pw * rnd(.1, .25), y + ph + gap / 2, 52, F.c); dd(x, 'bubble', side + pw * rnd(.3, .45), y + ph + gap / 2, 116, F.c, F.words[wi++ % F.words.length]); }
+    if (i < n - 1) { dd(x, pick(['sparkle', 'star', 'heart', 'swirl']), W - side - pw * rnd(.1, .25), y + ph + gap / 2, 52, F.c); dd(x, F.kit[k++ % F.kit.length], side + pw * rnd(.3, .45), y + ph + gap / 2, 64, F.c); }
   }
   dd(x, 'squiggle', W - side * .55, top - 34, 76, F.c);
   // the foot: one big doodle and a handwritten line
   dd(x, F.foot, W * .27, end + foot * .5, 200, F.c);
-  dd(x, 'word', W * .65, end + foot * .56, 104, F.c, F.footWord);
+  dd(x, F.kit[k++ % F.kit.length], W * .58, end + foot * .55, 110, F.c); dd(x, F.kit[k++ % F.kit.length], W * .78, end + foot * .5, 86, F.c);
   dd(x, 'sparkle', W * .5, end + foot * .2, 38, F.c); dd(x, 'star', W * .84, end + foot * .24, 42, F.c); dd(x, 'heart', W * .52, end + foot * .86, 34, F.c);
   onceLogo(x, W, H, F.logo);
   return c;
 }
 
 // the basic set: plain colors, lace and stripes, one serif line
-function basicStrip(imgs, id) {
+function basicStrip(imgs, id, zk = 1) {
   const n = imgs.length, W = 600, side = 54, top = 54, gap = 30, foot = 170;
   const pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width), H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap, fy = end + foot * .5;
-  const c = mkC(W, H), x = c.getContext('2d');
+  const c = mkC(W * zk, H * zk), x = c.getContext('2d'); x.scale(zk, zk);
   const cell = i => [side, top + i * (ph + gap), pw, ph];
   const title = (t, col, font, y = fy) => { x.fillStyle = col; x.textAlign = 'center'; x.font = font; x.fillText(t, W / 2, y); };
   if (id === 'forest' || id === 'wine') {
@@ -1134,11 +1141,11 @@ function basicStrip(imgs, id) {
 }
 
 // the ticket set: notched tickets, a newspaper and a boarding pass
-function ticketStrip(imgs, id) {
+function ticketStrip(imgs, id, zk = 1) {
   const n = imgs.length, W = 600, side = 52, pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width);
   const lay = { admit: [96, 26, 230], noir: [110, 40, 150], daily: [196, 40, 190], cinema: [126, 24, 210], board: [130, 28, 220] }[id];
   const [top, gap, foot] = lay, H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap;
-  const c = mkC(W, H), x = c.getContext('2d'), date = today();
+  const c = mkC(W * zk, H * zk), x = c.getContext('2d'), date = today(); x.scale(zk, zk);
   const cell = i => [side, top + i * (ph + gap), pw, ph];
   const T = (t, X, Y, font, col, al = 'center') => { x.fillStyle = col; x.textAlign = al; x.font = font; x.fillText(t, X, Y); };
   const tear = (y, col) => { x.save(); x.strokeStyle = col; x.lineWidth = 2; x.setLineDash([8, 7]); x.beginPath(); x.moveTo(30, y); x.lineTo(W - 30, y); x.stroke(); x.restore(); };
@@ -1199,23 +1206,23 @@ function ticketStrip(imgs, id) {
   onceLogo(x, W, H, { admit: '#f4ead8', noir: '#f2efe8', daily: '#1e1b18', cinema: '#c8333f', board: '#5d86b5' }[id], 26);
   return c;
 }
-function buildStrip(imgs, frame) {
+function buildStrip(imgs, frame, k = 1) {
   seedRnd(frame + imgs.length);
-  if (CUTE[frame]) return cuteStrip(imgs, frame);
-  if (['admit', 'noir', 'daily', 'cinema', 'board'].includes(frame)) return ticketStrip(imgs, frame);
-  return basicStrip(imgs, FRAMES.some(f => f.id === frame) ? frame : 'forest');
+  if (CUTE[frame]) return cuteStrip(imgs, frame, k);
+  if (['admit', 'noir', 'daily', 'cinema', 'board'].includes(frame)) return ticketStrip(imgs, frame, k);
+  return basicStrip(imgs, FRAMES.some(f => f.id === frame) ? frame : 'forest', k);
 }
 function pickFrame(id) {
   frPick = id;
   $('frGroups').querySelectorAll('.frItem').forEach(b => b.setAttribute('aria-checked', b.dataset.fr === id));
 }
 async function buildFrameRow() {
-  const small = fImgs.map(s => { const c = document.createElement('canvas'); c.width = 300; c.height = Math.round(300 * R()); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); return c; });
+  const small = fImgs.map(s => { const c = document.createElement('canvas'); c.width = 160; c.height = Math.round(160 * R()); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); return c; });
   const byId = Object.fromEntries(FRAMES.map(f => [f.id, f]));
   let html = '';
   for (const g of FRAME_GROUPS) {
     html += `<div class="frGroup"><h3>${g.name}</h3><div class="frGrid">`;
-    for (const id of g.ids) { const fr = byId[id]; if (!fr) continue; html += `<button class="frItem" type="button" role="radio" aria-checked="false" aria-label="${fr.name}" data-fr="${fr.id}"><img alt="" src="${buildStrip(small, fr.id).toDataURL('image/jpeg', .85)}"></button>`; await sleep(0); }
+    for (const id of g.ids) { const fr = byId[id]; if (!fr) continue; html += `<button class="frItem" type="button" role="radio" aria-checked="false" aria-label="${fr.name}" data-fr="${fr.id}"><img alt="" src="${buildStrip(small, fr.id, .3).toDataURL('image/jpeg', .82)}"></button>`; await sleep(0); }
     html += '</div></div>';
   }
   $('frGroups').innerHTML = html;
@@ -1244,7 +1251,7 @@ async function finish() {
     const f = fById(fPick);
     fImgs = [];
     fImgs = shots.slice(); // photos already carry the filter
-    await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"'), document.fonts.load('700 40px Gaegu')]).catch(() => { }), sleep(1200)]);
+    await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"')]).catch(() => { }), sleep(1200)]);
     await buildFrameRow(); buildRedo();
     openFrames();
   } catch (e) {
@@ -1536,19 +1543,22 @@ const togFull = (k, W, H) => togCell(side(TOG.aHalf[k], TOG.aMask[k], TOG.bg), s
 // which preview cells still wait for someone, and what to call the empty side
 const spotLabel = k => TOG.role === 'a' ? 'Your friend' : TOG.role === 'b' && !TOG.half[k] ? 'You' : '';
 // the live camera: your half beside your friend's (or the empty spot)
-function togLive(v, W, H) {
-  const me = smooth(grab(v, v.videoWidth, v.videoHeight, true, Math.round(W * SPAN), H));
+let segLast = 0;
+function togLive(v, W, H, t = 0) {
+  const me = grab(v, v.videoWidth, v.videoHeight, true, Math.round(W * SPAN), H);
   if (TOG.role === 'a') return togCell(me, null, 'none', W, H);
   const k = Math.min(slotNow(), N - 1);
   let mm = null;
   if (TOG.bg !== 'none' && SEG) {
     try {
-      // steady the live cut-out: blend each new mask into the last one so the edge doesn't flicker
+      // steady the live cut-out: blend each new mask into the last one so the edge doesn't flicker; look about 6 times a second
+      if (togPrevMask && t - segLast < 160) throw 'reuse';
+      segLast = t;
       const m = segMask(me);
       if (!togPrevMask || togPrevMask.width !== m.width || togPrevMask.height !== m.height) togPrevMask = m;
       else { const px = togPrevMask.getContext('2d'); px.globalAlpha = .55; px.drawImage(m, 0, 0); px.globalAlpha = 1; }
       mm = togPrevMask;
-    } catch (e) { }
+    } catch (e) { if (e === 'reuse') mm = togPrevMask; }
   }
   return togCell(TOG.aCut[k] || TOG.aHalf[k], mm ? cutWith(me, mm) : me, TOG.bg, W, H, !!mm);
 }
@@ -1716,7 +1726,7 @@ async function togFinishB() {
     const W = SHAPES[SHAPE].w, H = SHAPES[SHAPE].h;
     fImgs = Array.from({ length: N }, (_, k) => baked(togFull(k, W, H)));
     shots.length = 0; fImgs.forEach(c => shots.push(c));
-    await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"'), document.fonts.load('700 40px Gaegu')]).catch(() => { }), sleep(1200)]);
+    await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"')]).catch(() => { }), sleep(1200)]);
     await buildFrameRow(); buildRedo();
     $('frNote').textContent = 'When you\'re done, send the strip to your friend too.'; $('frNote').classList.remove('hide');
     openFrames();
