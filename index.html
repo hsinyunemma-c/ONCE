@@ -17,7 +17,7 @@ body{margin:0;background-color:var(--bg);background-image:url("data:image/svg+xm
 header{background:none;color:var(--choc);padding:max(18px,env(safe-area-inset-top)) 64px 4px;text-align:center}
 header h1{font:700 22px/1.2 'Playfair Display',Georgia,serif;margin:0;letter-spacing:.32em;padding-left:.32em;text-transform:uppercase}
 h1 span{color:#D1B89A}
-header p{margin:4px 0 0;font-size:12px;letter-spacing:.08em;color:var(--deep)}
+header p{margin:4px 0 0;font-size:12px;letter-spacing:.08em;color:var(--wine)}
 main{max-width:440px;margin:0 auto;padding:12px 16px 32px}
 .booth{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 12px 16px;display:grid;gap:12px;box-shadow:0 14px 40px rgba(59,42,32,.12)}
 .view{position:relative;aspect-ratio:var(--ar,3/4);width:min(100%,calc(68svh * var(--k,.75)));margin:0 auto;border-radius:12px;overflow:hidden;background:#3B2A20}
@@ -79,9 +79,11 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 .frGroups{display:grid;gap:22px;width:100%}
 .pAsk{margin:0;text-align:center;font:700 19px/1.3 'Playfair Display',Georgia,serif;color:var(--choc)}
 .noteAsk,.saveBlock{display:grid;gap:10px}.saveBlock.hide,.noteAsk.hide{display:none}
-.pcGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;width:100%;justify-items:center;align-items:end}
+.pcGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;width:100%;justify-items:center;align-items:start}
 .pcItem{display:grid!important;gap:6px;justify-items:center;padding:6px!important;border:0!important;background:none!important;min-height:0!important;border-radius:10px!important;color:var(--wine)!important;font-size:12px!important;font-weight:600;letter-spacing:.04em}
-.pcItem img{width:min(100%,104px);height:auto;display:block;border-radius:4px;outline:2px solid transparent;outline-offset:4px;transition:outline-color .15s}
+.pcItem{grid-template-rows:auto 2.7em;align-content:start;width:100%}
+.pcItem span{line-height:1.35;display:flex;align-items:flex-start;justify-content:center;text-align:center}
+.pcItem img{width:min(100%,104px);height:auto;aspect-ratio:1/var(--r,1);object-fit:contain;display:block;border-radius:4px;outline:2px solid transparent;outline-offset:4px;transition:outline-color .15s}
 .pcItem.wrapItem img{box-shadow:0 6px 16px rgba(59,42,32,.2)}
 .pcItem[aria-checked=true] img{outline-color:var(--choc)}
 .pcItem[aria-checked=true]{color:var(--choc)!important}
@@ -100,6 +102,11 @@ button:focus-visible,.btn:focus-within{outline:3px solid var(--deep);outline-off
 .sw[aria-checked=true]{outline:2px solid var(--choc);outline-offset:2px}
 .wrapCv{width:min(100%,calc(62svh * .6667),420px);height:auto;border-radius:14px;display:block}
 #wrapDone .panel{max-width:420px}
+.wrapStage{position:relative;display:grid;justify-items:center;width:100%}
+/* when the wrapping is done, the panel sits over the envelope, with the finished picture behind it */
+.wrapStage .panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(100% - 24px),400px);background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 16px 40px rgba(59,42,32,.22);animation:panelUp .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes panelUp{from{opacity:0;transform:translate(-50%,-42%)}to{opacity:1;transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:reduce){.wrapStage .panel{animation:none}}
 .frGroup{display:grid;gap:10px}
 .frGroup h3{margin:0;font:600 12px/1 'Playfair Display',Georgia,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--wine);text-align:center}
 .frGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;justify-items:center;align-items:start}
@@ -125,7 +132,7 @@ button.quiet{background:none;border-color:transparent;text-decoration:underline;
 .printing~.pAfter,.printing+.pAfter{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.printing .pWin img{animation:none;transform:none}}
 #landing{min-height:100svh;display:grid;align-content:center;justify-items:center;gap:clamp(20px,5svh,48px);padding:24px 16px 24px;text-align:center}
-.brand{margin:0;font:700 clamp(40px,11vw,56px)/1 'Playfair Display',Georgia,serif;letter-spacing:.18em;padding-left:.18em;color:light-dark(#2a1c15,#f4e7cf)}
+.brand{margin:0;font:700 clamp(40px,11vw,56px)/1 'Playfair Display',Georgia,serif;letter-spacing:.18em;padding-left:.18em;color:light-dark(#150d09,#fbf1e1)}
 #landing svg{width:min(420px,88vw);height:auto;display:block;overflow:hidden}
 #landing .start{position:relative;z-index:1;top:calc(-0.6 * clamp(20px,5svh,48px));margin-top:6px;padding:0 48px}
 #landing .tag{position:relative;top:calc(-0.6 * clamp(20px,5svh,48px));margin-top:calc(-0.4 * clamp(20px,5svh,48px) - 6px);letter-spacing:.06em}
@@ -311,7 +318,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
 <button class="cnt shp" type="button" data-shape="tall"><i class="mini" aria-hidden="true"></i><b>Tall</b><span>portrait</span></button>
 </div>
 </section>
-<header class="hide" id="topBar"><h1>Once</h1><p>Take 2, 3 or 4 photos and keep today.</p></header>
+<header class="hide" id="topBar"><h1>Once</h1></header>
 <main id="app" class="hide">
   <section class="booth" id="booth">
     <div class="view" id="view">
@@ -405,16 +412,18 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
     <div class="row frUse"><button class="start" id="wrapGo">Wrap it</button></div>
   </section>
   <section class="filters noteStep hide" id="wrapDone" aria-label="Your wrapped Once">
-    <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="Your card and strip folded into the wrapping paper"></canvas>
-    <p class="pMsg" id="wrapMsg" aria-live="polite"></p>
-    <div class="panel hide" id="wrapPanel">
-      <p class="pAsk">Your Once is ready.</p>
-      <p class="note">You’ll get the strip, your card and the video.</p>
-      <div class="row"><button class="main" id="allSave">Save or share</button></div>
-      <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
-      <p class="note" id="allNote" aria-live="polite"></p>
-      <div class="row"><button class="quiet" id="wrapAgain">Watch again</button><button class="quiet" id="allOver">Start over</button></div>
+    <div class="wrapStage">
+      <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="Your card and strip folded into the wrapping paper"></canvas>
+      <div class="panel hide" id="wrapPanel">
+        <p class="pAsk">Your Once is ready.</p>
+        <p class="note">You'll get the strip, your card and the video.</p>
+        <div class="row"><button class="main" id="allSave">Save or share</button></div>
+        <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
+        <p class="note" id="allNote" aria-live="polite"></p>
+        <div class="row"><button class="quiet" id="wrapAgain">Watch again</button><button class="quiet" id="allOver">Start over</button></div>
+      </div>
     </div>
+    <p class="pMsg" id="wrapMsg" aria-live="polite"></p>
   </section>
 </main>
 <script>
@@ -522,10 +531,10 @@ async function openCam() {
 function camProblem(e) {
   const n = e && e.name;
   let msg;
-  if (n === 'NoApi') msg = 'This browser can’t open Once’s camera. Open this page in Safari or Chrome to use it.';
+  if (n === 'NoApi') msg = 'This browser can\'t open Once\'s camera. Open this page in Safari or Chrome to use it.';
   else if (n === 'NotAllowedError' || n === 'SecurityError') msg = 'Once needs permission to use your camera. Tap Try again and choose Allow. In Safari, if nothing pops up, tap aA in the address bar, then Website Settings, and set Camera to Allow.';
   else if (n === 'NotReadableError' || n === 'AbortError') msg = 'The camera is busy. Close other apps that use it, then tap Try again.';
-  else msg = 'The camera couldn’t start. Tap Try again.';
+  else msg = 'The camera couldn\'t start. Tap Try again.';
   $('cam').classList.add('hide'); $('viewMsg').textContent = msg; $('viewMsg').classList.remove('hide');
   $('camRetry').classList.toggle('hide', n === 'NoApi');
   $('camHelp').classList.remove('hide');
@@ -537,7 +546,7 @@ async function retryCam() {
 function useFallback() {
   fallback = true; $('flashBtn').classList.add('hide'); $('camHelp').classList.add('hide');
   $('startBtn').classList.add('hide'); $('pickLbl').classList.remove('hide');
-  $('viewMsg').textContent = 'This page can’t open the camera directly. Tap the button below to take each photo with your phone camera, or pick one from your photos.';
+  $('viewMsg').textContent = 'This page can\'t open the camera directly. Tap the button below to take each photo with your phone camera, or pick one from your photos.';
   $('viewMsg').classList.remove('hide');
 }
 let pending = null, redoIdx = -1, redoOld = null, lastShot = null;
@@ -602,7 +611,7 @@ async function picked(file) {
     if (r === 'again') { unput(); drawSlots(); const im = $('view').querySelector('img'); if (im) { const prevShot = redoIdx >= 0 ? null : shots[shots.length - 1]; if (prevShot) im.src = prevShot.toDataURL('image/jpeg', .8); else { im.remove(); $('viewMsg').classList.remove('hide'); } } return; }
     if (redoIdx >= 0) { redoDone(); return; }
     if (shots.length >= N) finish();
-  } catch (e) { $('note').textContent = 'That photo couldn’t be read. Try another one.'; }
+  } catch (e) { $('note').textContent = 'That photo couldn\'t be read. Try another one.'; }
 }
 function heart(x, cx, cy, s) {
   x.beginPath(); x.moveTo(cx, cy + s * .35);
@@ -612,7 +621,7 @@ function heart(x, cx, cy, s) {
 const FILTERS = [
   { id: 'original', name: 'Original' },
   // Fuji-style film: teal-green shadows, warm highlights, soft lifted blacks, grain, plus a light motion trail
-  { id: 'ccd', name: 'Retro', exp: 1.03, con: 1.06, sat: 1.01, lift: 10, sh: [-8, 9, 7], hi: [12, 5, -10], warm: .45, vig: .16, grain: 11, glow: .038, motion: .0101 },
+  { id: 'ccd', name: 'Retro', exp: 1.03, con: 1.06, sat: 1.11, lift: 10, sh: [-8, 9, 7], hi: [12, 5, -10], warm: .45, vig: .16, grain: 11, glow: .034, motion: .0091 },
   // crisp black and white with deep blacks
   { id: 'mono', name: 'Mono', mono: 1, exp: .99, con: 1.29, lift: -6, vig: .12, grain: 4 }
 ];
@@ -1016,7 +1025,7 @@ async function redo(i) {
   const im = $('view').querySelector('img'); if (im) im.remove();
   drawSlots(); window.scrollTo(0, 0);
   if (fallback) { $('viewMsg').classList.remove('hide'); $('note').textContent = `Take photo ${i + 1} again.`; return; }
-  $('note').textContent = `Redoing photo ${i + 1}. Press Start when you’re ready.`;
+  $('note').textContent = `Redoing photo ${i + 1}. Press Start when you're ready.`;
 }
 function redoDone() {
   const i = redoIdx; redoIdx = -1; redoOld = null;
@@ -1043,14 +1052,14 @@ async function saveStrip() {
   const url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'once.png'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  $('saveNote').textContent = 'If it didn’t save, press and hold the strip and choose Save to Photos.';
+  $('saveNote').textContent = 'If it didn\'t save, press and hold the strip and choose Save to Photos.';
 }
 async function shareStrip() {
   if (!blob) return;
   const f = new File([blob], 'once.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: 'Once' }); return; } }
   catch (e) { if (e && e.name === 'AbortError') return; }
-  $('saveNote').textContent = 'Sharing doesn’t work here. Press and hold the strip to save or share it.';
+  $('saveNote').textContent = 'Sharing doesn\'t work here. Press and hold the strip to save or share it.';
 }
 function reset() {
   hideNoteSteps();
@@ -1288,11 +1297,17 @@ function renderCard(side, scale = 1, opt = pc) {
   return c;
 }
 function gridItem(cls, id, label, canvas, checked) {
-  return `<button class="pcItem ${cls}" type="button" role="radio" aria-checked="${checked}" data-id="${id}"><img alt="" src="${canvas.toDataURL('image/png')}"><span>${label}</span></button>`;
+  return `<button class="pcItem ${cls}" type="button" role="radio" aria-checked="${checked}" data-id="${id}" data-r="${(canvas.height / canvas.width).toFixed(3)}"><img alt="" src="${canvas.toDataURL('image/png')}"><span>${label}</span></button>`;
+}
+// every tile in a grid gets the same picture height, so tops and names line up row by row
+function fitGrid(box) {
+  const g = $(box), items = [...g.querySelectorAll('.pcItem')];
+  g.style.setProperty('--r', Math.max(...items.map(b => +b.dataset.r || 1)).toFixed(3));
 }
 function markPicked(box, id) { $(box).querySelectorAll('.pcItem').forEach(b => b.setAttribute('aria-checked', b.dataset.id === id)); }
 function buildShapes() {
   $('pcShapes').innerHTML = PC_SHAPES.map(s => gridItem('', s.id, s.name, renderCard('front', .16, { ...pc, shape: s.id, text: null }), s.id === pc.shape)).join('');
+  fitGrid('pcShapes');
   $('pcShapes').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.shape = b.dataset.id; markPicked('pcShapes', pc.shape); });
 }
 function openWrite() {
@@ -1314,11 +1329,13 @@ function openStyle() {
   $('pcColors').innerHTML = FRONT_COLORS.map(c => `<button class="sw" type="button" role="radio" aria-checked="false" aria-label="${c.name}" data-id="${c.id}" style="--c:${c.c}"></button>`).join('');
   $('pcColors').querySelectorAll('.sw').forEach(b => b.onclick = () => { pc.color = b.dataset.id; refreshStyle(); });
   $('pcBacks').innerHTML = BACKS.map(p => gridItem('', p.id, p.name, renderCard('back', .16, { ...pc, back: p.id }), p.id === pc.back)).join('');
+  fitGrid('pcBacks');
   $('pcBacks').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.back = b.dataset.id; refreshStyle(); });
   refreshStyle(); showStep('pcStyle');
 }
 function openWraps() {
   $('wraps').innerHTML = WRAPS.map(p => { const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); x.save(); x.beginPath(); x.roundRect(0, 0, 180, 180, 10); x.clip(); pattern(x, p.id, 180, 180, .8); x.restore(); return gridItem('wrapItem', p.id, p.name, c, p.id === pc.wrap); }).join('');
+  fitGrid('wraps');
   $('wraps').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.wrap = b.dataset.id; markPicked('wraps', pc.wrap); });
   showStep('wrapPick');
 }
@@ -1390,7 +1407,8 @@ async function playWrap(record) {
   wrapping = false;
   $('wrapMsg').textContent = '';
   $('wrapPanel').classList.remove('hide');
-  $('allNote').textContent = videoBlob ? '' : 'This browser can’t make the video, so you’ll get the strip and your card.';
+  try { document.querySelector('.wrapStage').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
+  $('allNote').textContent = videoBlob ? '' : 'This browser can\'t make the video, so you\'ll get the strip and your card.';
 }
 // ---- save and share ----
 async function cardBlob() {
@@ -1420,10 +1438,10 @@ async function saveFiles(files, note) {
 async function shareFiles(files, note) {
   const tries = [files, files.filter(f => !f.type.startsWith('video'))];
   for (const fs of tries) {
-    try { if (navigator.canShare && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, title: 'Once' }); if (fs.length < files.length) $(note).textContent = 'The video couldn’t be shared here. Tap Save to keep it.'; return; } }
+    try { if (navigator.canShare && navigator.canShare({ files: fs })) { await navigator.share({ files: fs, title: 'Once' }); if (fs.length < files.length) $(note).textContent = 'The video couldn\'t be shared here. Tap Save to keep it.'; return; } }
     catch (e) { if (e && e.name === 'AbortError') return; }
   }
-  $(note).textContent = 'Sharing doesn’t work in this browser. Tap Save instead.';
+  $(note).textContent = 'Sharing doesn\'t work in this browser. Tap Save instead.';
 }
 $('noteYes').onclick = () => { buildShapes(); showStep('pcShape'); };
 $('noteNo').onclick = () => { $('noteAsk').classList.add('hide'); $('saveBlock').classList.remove('hide'); };
