@@ -28,6 +28,11 @@ main{max-width:440px;margin:0 auto;padding:12px 16px 32px}
 .flash{position:fixed;inset:0;z-index:30;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
 .flash.on{opacity:1;transition:none}
 .flashBtn{position:absolute;top:10px;right:10px;z-index:2;min-height:30px!important;padding:0 12px!important;font-size:12px!important;font-weight:600!important;letter-spacing:.04em;border:1px solid rgba(242,231,213,.45)!important;background:rgba(59,42,32,.55)!important;color:#F2E7D5!important;gap:5px!important}
+.tries{position:absolute;top:10px;left:10px;z-index:2;display:flex;align-items:center;gap:7px;min-height:30px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid rgba(242,231,213,.45);background:rgba(59,42,32,.55);color:#F2E7D5;pointer-events:none}
+.tries.hide{display:none}
+.tries i{width:7px;height:7px;border-radius:50%;border:1px solid #F2E7D5;display:inline-block}
+.tries i.used{background:#F2E7D5}
+#filters .tries{display:none}
 .flashBtn[aria-pressed=true]{background:#F2E7D5!important;color:#3B2A20!important;border-color:#F2E7D5!important}
 .view.snap video{opacity:.55;transition:none}
 .view video{transition:opacity .25s}
@@ -333,6 +338,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
       <canvas id="liveFx" class="liveFx hide" width="300" height="400" aria-hidden="true"></canvas>
       <div class="msg" id="viewMsg">Opening the camera…</div>
       <div class="count" id="count"></div>
+      <div class="tries hide" id="tries" aria-live="polite"></div>
       <button class="flashBtn" id="flashBtn" type="button" aria-pressed="false"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M7 1L2.5 7H6l-1 4 4.5-6H6z" fill="currentColor"/></svg><span id="flashTxt">Flash off</span></button>
       <div class="flash" id="flash"></div>
     </div>
@@ -557,6 +563,15 @@ function useFallback() {
   $('viewMsg').classList.remove('hide');
 }
 let pending = null, redoIdx = -1, redoOld = null, lastShot = null;
+// each photo gets up to 3 tries (the first shot and 2 retakes)
+const MAX_TRIES = 3; let tries = [];
+const slotNow = () => redoIdx >= 0 ? redoIdx : shots.length;
+function showTries(i) {
+  const n = tries[i] || 0, el = $('tries');
+  el.innerHTML = `<span>Try ${Math.max(1, n)} of ${MAX_TRIES}</span>` + Array.from({ length: MAX_TRIES }, (_, k) => `<i class="${k < n ? 'used' : ''}"></i>`).join('');
+  el.classList.remove('hide');
+}
+function hideTries() { $('tries').classList.add('hide'); }
 // bake the chosen filter into each photo the moment it is taken
 function baked(c) { return applyFilter(c, fById(fPick), c.width, c.height); }
 function put(c) { c = baked(c); lastShot = c; if (redoIdx >= 0) shots[redoIdx] = c; else shots.push(c); }
@@ -569,7 +584,9 @@ function showStill() {
 }
 function hideStill() { const im = $('view').querySelector('img.lastShot'); if (im) { im.remove(); if (!$('booth').classList.contains('hide')) startLive(); } }
 function ask() {
-  $('note').textContent = `Photo ${shotNo()} of ${N}. Keep it or retake it?`;
+  const left = MAX_TRIES - (tries[shotNo() - 1] || 0);
+  $('retakeBtn').classList.toggle('hide', left <= 0);
+  $('note').textContent = left > 0 ? `Photo ${shotNo()} of ${N}. Keep it or retake it? ${left} ${left === 1 ? 'retake' : 'retakes'} left.` : `Photo ${shotNo()} of ${N}. That was the last try for this photo.`;
   $('confirmBtn').textContent = redoIdx < 0 && shotNo() < N ? 'Next' : 'Confirm';
   $('startBtn').parentElement.classList.add('hide'); $('confirmRow').classList.remove('hide');
   return new Promise(r => { pending = r; });
@@ -588,6 +605,7 @@ async function shoot() {
     let r;
     do {
       busy = true;
+      { const k = slotNow(); tries[k] = (tries[k] || 0) + 1; showTries(k); }
       for (const n of [5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
       $('count').textContent = '';
       if (flashOn) { $('flash').classList.add('on'); await sleep(140); }
@@ -598,9 +616,10 @@ async function shoot() {
       busy = false;
       r = await ask();
       hideStill();
-      if (r === 'cancel') { $('startBtn').disabled = false; return; }
+      if (r === 'cancel') { hideTries(); $('startBtn').disabled = false; return; }
       if (r === 'again') { unput(); drawSlots(); }
     } while (r === 'again');
+    hideTries();
   }
   busy = false; $('startBtn').disabled = false; $('startBtn').textContent = 'Start';
   if (redoIdx >= 0) { redoDone(); return; }
@@ -609,11 +628,13 @@ async function shoot() {
 async function picked(file) {
   try {
     const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode();
+    { const k = slotNow(); tries[k] = (tries[k] || 0) + 1; showTries(k); }
     put(smooth(grab(im, im.naturalWidth, im.naturalHeight, false))); URL.revokeObjectURL(url);
     $('viewMsg').classList.add('hide');
     const prev = $('view').querySelector('img') || document.createElement('img'); prev.src = lastShot.toDataURL('image/jpeg', .8); prev.alt = ''; $('view').prepend(prev);
     drawSlots();
     const r = await ask();
+    if (r !== 'again') hideTries();
     if (r === 'cancel') return;
     if (r === 'again') { unput(); drawSlots(); const im = $('view').querySelector('img'); if (im) { const prevShot = redoIdx >= 0 ? null : shots[shots.length - 1]; if (prevShot) im.src = prevShot.toDataURL('image/jpeg', .8); else { im.remove(); $('viewMsg').classList.remove('hide'); } } return; }
     if (redoIdx >= 0) { redoDone(); return; }
@@ -1069,7 +1090,7 @@ async function shareStrip() {
   $('saveNote').textContent = 'Sharing doesn\'t work here. Press and hold the strip to save or share it.';
 }
 function reset() {
-  hideNoteSteps();
+  hideNoteSteps(); tries = []; hideTries();
   if (pending) answer('cancel');
   redoIdx = -1; redoOld = null;
   $('confirmRow').classList.add('hide'); $('startBtn').parentElement.classList.remove('hide'); hideStill();
