@@ -541,7 +541,9 @@ function useFallback() {
   $('viewMsg').classList.remove('hide');
 }
 let pending = null, redoIdx = -1, redoOld = null, lastShot = null;
-function put(c) { lastShot = c; if (redoIdx >= 0) shots[redoIdx] = c; else shots.push(c); }
+// bake the chosen filter into each photo the moment it is taken
+function baked(c) { return applyFilter(c, fById(fPick), c.width, c.height); }
+function put(c) { c = baked(c); lastShot = c; if (redoIdx >= 0) shots[redoIdx] = c; else shots.push(c); }
 function unput() { if (redoIdx >= 0) shots[redoIdx] = null; else shots.pop(); }
 function shotNo() { return redoIdx >= 0 ? redoIdx + 1 : shots.length; }
 function showStill() {
@@ -957,7 +959,7 @@ async function finish() {
     await sleep(30);
     const f = fById(fPick);
     fImgs = [];
-    for (const sh of shots) { fImgs.push(applyFilter(sh, f, sh.width, sh.height)); await sleep(0); }
+    fImgs = shots.slice(); // photos already carry the filter
     await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"')]).catch(() => { }), sleep(1200)]);
     await buildFrameRow(); buildRedo();
     openFrames();
@@ -1002,7 +1004,7 @@ async function redo(i) {
 }
 function redoDone() {
   const i = redoIdx; redoIdx = -1; redoOld = null;
-  fImgs[i] = applyFilter(shots[i], fById(fPick), shots[i].width, shots[i].height);
+  fImgs[i] = shots[i];
   drawSlots(); $('note').textContent = '';
   showResultAgain();
   buildFrameRow().then(() => makeStrip(true));
