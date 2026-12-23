@@ -459,7 +459,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
       <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="A paper holder opening to show your card on the left and your strip on the right"></canvas>
       <div class="panel hide" id="wrapPanel">
         <p class="pAsk">Your Once is ready.</p>
-        <p class="note">You'll get the strip, your card, pictures of the open holder and the sleeve, and the video.</p>
+        <p class="note">You'll get the strip, your card, a picture of the open holder, and the video.</p>
         <div class="row"><button class="main" id="allSave">Save or share</button></div>
         <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
         <p class="note" id="allNote" aria-live="polite"></p>
@@ -1779,7 +1779,7 @@ function doodle(x, kind, cx, cy, s, rot = 0, flip = false) {
   x.restore();
 }
 // ---- the strip holder: a fold-open paper folder, the card on the left, the strip tucked in on the right ----
-const HW = 300, HH = 600; // one panel of the holder
+const HW = 230, HH = 600; // one panel of the holder (narrow: the strip and the card fill most of it)
 function wrapAssets() {
   const strip = stripCanvas || buildStrip(fImgs, frPick);
   const fit = (img, bw, bh) => { const k = Math.min(bw / img.width, bh / img.height); return [img.width * k, img.height * k]; };
@@ -1811,8 +1811,8 @@ function wrapAssets() {
     const [w, h] = fit(card, HW - 36, y1 - y0), X = (HW - w) / 2, Y = y0 + (y1 - y0 - h) / 2;
     x.save(); x.shadowColor = 'rgba(59,42,32,.22)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.drawImage(card, X, Y, w, h); x.restore();
     x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 30);
-    doodle(x, 'postmark', 46, HH - 38, 16, -.18);
-    doodle(x, 'heartStamp', HW - 38, HH - 40, 14, .12);
+    doodle(x, 'postmark', 30, HH - 62, 13, -.18);
+    doodle(x, 'heartStamp', HW - 28, HH - 60, 12, .12);
     const mx = HW - wx - ww;
     doodle(x, 'star', mx - 22, wy + 18, 7); doodle(x, 'star', mx + ww + 20, wy + wh - 20, 6);
     doodle(x, 'camera', mx + ww + 26, wy + 40, 13, .12);
@@ -1834,43 +1834,14 @@ function wrapAssets() {
     doodle(x, 'star', SX / 2, SY + sh * .3, Math.min(8, side * .35));
     doodle(x, 'star', HW - SX / 2, SY + sh * .18, Math.min(7, side * .3));
   });
-  // the sleeve: slim ivory paper, beaded script ONCE, little gold stars, and a stamp-edged window showing one of the photos
-  const SW = HW + 30, SH = HH - 64, sl = document.createElement('canvas'); sl.width = SW + 40; sl.height = SH + 40;
-  const sx = sl.getContext('2d'); sx.translate(20, 14);
-  sx.save(); sx.shadowColor = 'rgba(40,20,15,.3)'; sx.shadowBlur = 24; sx.shadowOffsetY = 10; sx.fillStyle = '#F4ECDD'; sx.fillRect(0, 0, SW, SH); sx.restore();
-  sx.save(); sx.beginPath(); sx.rect(0, 0, SW, SH); sx.clip(); addGrain(sx, SW, SH); sx.fillStyle = 'rgba(255,255,255,.35)'; sx.fillRect(0, 0, SW, 2); sx.restore();
-  // beaded lettering: dots placed wherever the script letters are
-  const lt = document.createElement('canvas'), LW = SW - 40, LH = 120; lt.width = LW; lt.height = LH; const lc = lt.getContext('2d');
-  lc.fillStyle = '#000'; lc.textAlign = 'center'; lc.textBaseline = 'middle'; lc.font = "400 104px 'Great Vibes', 'Snell Roundhand', cursive"; lc.fillText('Once', LW / 2, LH / 2 + 4);
-  const ld = lc.getImageData(0, 0, LW, LH).data; sx.fillStyle = '#6d1d2e';
-  for (let yy = 2; yy < LH; yy += 4.2) for (let xx = 2; xx < LW; xx += 4.2) { if (ld[((yy | 0) * LW + (xx | 0)) * 4 + 3] > 140) { sx.beginPath(); sx.arc(20 + xx, 26 + yy, 1.45, 0, 7); sx.fill(); } }
-  sx.fillStyle = '#7B5E4A'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
-  sx.font = "600 11px Georgia, serif"; sx.fillText('E S T .   2 0 2 6', SW / 2, 166);
-  sx.font = "400 12px 'Playfair Display', Georgia, serif"; sx.fillText(today(), SW / 2, 184);
-  [[46, 52, 9], [SW - 44, 132, 11], [SW - 70, 40, 6], [36, 210, 7]].forEach(([a1, b1, r1]) => { star5(sx, a1, b1, r1, '#c9a86a'); sx.globalAlpha = .55; star5(sx, a1 - r1 * .12, b1 - r1 * .15, r1 * .38, '#f6e3b0'); sx.globalAlpha = 1; });
-  // stamp-edged window with the first photo
-  const vx = 46, vy = 214, vw = SW - 92, vh = SH - 214 - 40;
-  sx.save(); sx.shadowColor = 'rgba(59,42,32,.18)'; sx.shadowBlur = 6; sx.fillStyle = '#e2c27f'; sx.fillRect(vx, vy, vw, vh); sx.restore();
-  sx.fillStyle = '#F4ECDD'; const pr = 4.5, pst = 13;
-  for (let i = vx + pst / 2; i < vx + vw; i += pst) { sx.beginPath(); sx.arc(i, vy, pr, 0, 7); sx.arc(i, vy + vh, pr, 0, 7); sx.fill(); }
-  for (let j = vy + pst / 2; j < vy + vh; j += pst) { sx.beginPath(); sx.arc(vx, j, pr, 0, 7); sx.arc(vx + vw, j, pr, 0, 7); sx.fill(); }
-  const ph = (fImgs && fImgs[0]) || null, ix = vx + 12, iy = vy + 12, iw = vw - 24, ih = vh - 24;
-  sx.save(); sx.beginPath(); sx.rect(ix, iy, iw, ih); sx.clip();
-  if (ph) { const k = Math.max(iw / ph.width, ih / ph.height); sx.drawImage(ph, ix + (iw - ph.width * k) / 2, iy + (ih - ph.height * k) / 2, ph.width * k, ph.height * k); }
-  else { sx.fillStyle = '#d9cbb6'; sx.fillRect(ix, iy, iw, ih); }
-  sx.restore();
-  sx.strokeStyle = 'rgba(255,255,255,.7)'; sx.lineWidth = 1; sx.strokeRect(ix + .5, iy + .5, iw - 1, ih - 1);
-  sx.fillStyle = '#7B5E4A'; sx.font = "italic 400 13px 'Playfair Display', Georgia, serif"; sx.textAlign = 'right'; sx.fillText('Once is forever.', SW - 22, SH - 18);
-  return { cover, left, right, sleeve: sl };
+  return { cover, left, right };
 }
 function drawWrapFrame(x, A, t) {
   const W = x.canvas.width, H = x.canvas.height, cy = H * .46, top = cy - HH / 2;
   x.fillStyle = '#efe4d3'; x.fillRect(0, 0, W, H); addGrain(x, W, H);
   const appear = ease(t / .7), open = ease((t - 1.1) / 1.8) - ease((t - 4.6) / 1.4); // 0 closed .. 1 open, then closed again
-  const sleeveIn = ease((t - 6.2) / 1.2), settle = ease((t - 7.2) / .5);
   const spine = W / 2 - HW / 2 * (1 - open);
   x.save(); x.globalAlpha = appear;
-  x.translate(0, 18 * settle); // the holder sinks a little into the sleeve
   x.translate(W / 2, cy); x.scale(.92 + .08 * appear, .92 + .08 * appear); x.translate(-W / 2, -cy);
   // shadow under the holder
   x.save(); x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 30; x.shadowOffsetY = 12; x.fillStyle = '#F7F1E6';
@@ -1892,15 +1863,10 @@ function drawWrapFrame(x, A, t) {
   // the fold in the middle
   if (open > .5) { const g = x.createLinearGradient(spine - 14, 0, spine + 14, 0); g.addColorStop(0, 'rgba(59,42,32,0)'); g.addColorStop(.5, 'rgba(59,42,32,.16)'); g.addColorStop(1, 'rgba(59,42,32,0)'); x.fillStyle = g; x.fillRect(spine - 14, top, 28, HH); }
   x.restore();
-  // the sleeve rises from below and the closed holder sits in it, its top still showing
-  if (sleeveIn > 0) {
-    const sw = HW + 30, sh = HH - 64, sx = W / 2 - sw / 2, sy = top + 120 + (1 - sleeveIn) * (H - top);
-    x.drawImage(A.sleeve, sx - 20, sy - 14);
-  }
-  const words = ease((t - 7.6) / .7);
+  const words = ease((t - 6.3) / .7);
   if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .93); x.globalAlpha = 1; }
 }
-const WRAP_LEN = 8.4;
+const WRAP_LEN = 7.2;
 async function playWrap(record) {
   if (wrapping) return; wrapping = true;
   const cv = $('wrapCv'), x = cv.getContext('2d'), A = wrapAssets();
@@ -1934,7 +1900,7 @@ async function bundle() {
   const files = [new File([blob], 'once-strip.png', { type: 'image/png' }), new File([await cardBlob()], 'once-card.png', { type: 'image/png' })];
   // a still of the open holder
   const As = wrapAssets();
-  for (const [t, name] of [[3.8, 'once-holder.png'], [WRAP_LEN, 'once-sleeve.png']]) {
+  for (const [t, name] of [[3.8, 'once-holder.png']]) {
     const hc = document.createElement('canvas'); hc.width = 720; hc.height = 1080; drawWrapFrame(hc.getContext('2d'), As, t);
     const hb = await new Promise(r => hc.toBlob(r, 'image/png')); if (hb) files.push(new File([hb], name, { type: 'image/png' }));
   }
