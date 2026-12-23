@@ -144,6 +144,8 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
 #landing.entering svg{transform:scale(2.6);opacity:0}
 #landing .start,#landing .tag,#landing .brand{transition:opacity .45s ease}
 #landing.opening .start,#landing.opening .tag,#landing.entering .brand{opacity:0}
+html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:none}
+.brand .ch{display:inline-block}
 #modes.enter{animation:modesIn .6s ease both}
 @keyframes modesIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 #app.hide,header.hide,#modes.hide,#countScreen.hide,#shapeScreen.hide{display:none}
@@ -186,7 +188,7 @@ html.ready #stripOut{animation:stripOut 1.6s cubic-bezier(.3,.7,.35,1) .5s forwa
 </head>
 <body>
 <section id="landing">
-<h1 class="brand">ONCE</h1>
+<h1 class="brand" aria-label="ONCE">ONCE</h1>
 <svg id="boothArt" viewBox="20 60 380 440" role="img" aria-label="The Once photo booth: a dark wood cabinet on the left with a tall arched gold mirror engraved est. 2026 and a ONCE sign on top, a curved champagne pink curtain on the right, and a four-frame photo strip coming out of the slot">
   <defs>
     <linearGradient id="wood" x1="0" x2="1">
@@ -1436,6 +1438,53 @@ $('allSave').onclick = async () => saveFiles(await bundle(), 'allNote');
 
 $('allOver').onclick = () => { audioReady(); pc.text = ''; videoBlob = null; reset(); };
 }
+</script>
+<script src="js/gsap.min.js"></script>
+<script>
+// Motion layer (GSAP). Everything still works without it; it is skipped when the phone asks for less motion.
+(function () {
+  if (!window.gsap || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  const g = window.gsap, root = document.documentElement, $ = id => document.getElementById(id);
+  root.classList.add('gsap');
+  // 1. the title: letters rise and come into focus one by one
+  const brand = document.querySelector('#landing .brand');
+  if (brand) {
+    brand.innerHTML = brand.textContent.split('').map(c => `<span class="ch" aria-hidden="true">${c}</span>`).join('');
+    g.set(brand.querySelectorAll('.ch'), { opacity: 0, y: 20, filter: 'blur(8px)' });
+    const intro = () => {
+      g.to(brand.querySelectorAll('.ch'), { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, stagger: .1, ease: 'power3.out', clearProps: 'filter' });
+      g.from(['#letsStart', '#landing .tag'], { y: 14, duration: .9, delay: .45, stagger: .12, ease: 'power3.out', clearProps: 'transform' });
+    };
+    if (root.classList.contains('ready')) intro();
+    else new MutationObserver((m, o) => { if (root.classList.contains('ready')) { o.disconnect(); intro(); } }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  }
+  // 2. each new screen: its parts rise in, a little after one another
+  const screens = ['modes', 'countScreen', 'shapeScreen', 'booth', 'filters', 'frames', 'result', 'pcShape', 'pcWrite', 'pcStyle', 'wrapPick', 'wrapDone'].map($).filter(Boolean);
+  const shown = el => !el.classList.contains('hide') && !(el.closest('.hide'));
+  const was = new WeakMap(); screens.forEach(el => was.set(el, shown(el)));
+  const enter = el => {
+    const parts = [...el.children].filter(c => !c.classList.contains('hide') && !c.querySelector('video') && c.id !== 'view' && c.id !== 'camHelp');
+    if (!parts.length) return;
+    g.fromTo(parts, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .55, stagger: .06, ease: 'power2.out', clearProps: 'opacity,transform', overwrite: true });
+  };
+  new MutationObserver(() => screens.forEach(el => { const now = shown(el); if (now && !was.get(el)) enter(el); was.set(el, now); }))
+    .observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  // 3. the countdown numbers land softly
+  const cnt = $('count');
+  if (cnt) new MutationObserver(() => { if (cnt.textContent) g.fromTo(cnt, { scale: 1.45, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: 'power3.out', overwrite: true }); })
+    .observe(cnt, { childList: true, characterData: true, subtree: true });
+  // 4. a choice you tap gives a small, settled bounce
+  document.addEventListener('click', e => {
+    const it = e.target.closest('[role="radio"], .cnt, .mode');
+    if (it && getComputedStyle(it).transform === 'none') g.fromTo(it, { scale: .94 }, { scale: 1, duration: .45, ease: 'back.out(3)', clearProps: 'transform', overwrite: true });
+  });
+  // 5. buttons press in a little under the finger
+  const press = b => { if (b && !b.disabled && getComputedStyle(b).transform === 'none') { b._p = 1; g.to(b, { scale: .96, duration: .12, ease: 'power2.out', overwrite: true }); } };
+  const release = b => { if (b && b._p) { b._p = 0; g.to(b, { scale: 1, duration: .35, ease: 'back.out(3)', clearProps: 'transform', overwrite: true }); } };
+  let held = null;
+  document.addEventListener('pointerdown', e => { held = e.target.closest('button'); if (held && held.closest('[role="radio"], .cnt, .mode') === held) { held = null; return; } press(held); }, { passive: true });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => document.addEventListener(t, () => { release(held); held = null; }, { passive: true }));
+})();
 </script>
 </body>
 </html>
