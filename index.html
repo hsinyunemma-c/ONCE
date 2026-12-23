@@ -460,6 +460,8 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
   <section class="filters noteStep hide" id="wrapPick" aria-labelledby="wrapTitle">
     <h2 id="wrapTitle">Pick a cover</h2><i class="rule" aria-hidden="true"></i>
     <div class="pcGrid" id="wraps" role="radiogroup" aria-labelledby="wrapTitle"></div>
+    <p class="pLabel" id="sceneLabel">Background</p>
+    <div class="swRow" id="scenes" role="radiogroup" aria-labelledby="sceneLabel"></div>
     <div class="row frUse"><button class="start" id="wrapGo">Make it</button></div>
   </section>
   <section class="filters noteStep hide" id="wrapDone" aria-label="Your wrapped Once">
@@ -467,7 +469,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
       <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="A paper holder opening to show your card on the left and your strip on the right"></canvas>
       <div class="panel hide" id="wrapPanel">
         <p class="pAsk">Your Once is ready.</p>
-        <p class="note">You'll get the strip, your card, a picture of the open holder, and the video.</p>
+        <p class="note">You'll get the strip, a picture of the open holder, and the video.</p>
         <div class="row"><button class="main" id="allSave">Save or share</button></div>
         <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
         <p class="note" id="allNote" aria-live="polite"></p>
@@ -1773,7 +1775,7 @@ const WRAPS = [
   { id: 'lattice', name: 'Burgundy lattice' }, { id: 'stripes', name: 'Gold pinstripe' }, { id: 'dots', name: 'Champagne dots' },
   { id: 'hearts', name: 'Little hearts' }, { id: 'kraft', name: 'Kraft stamp' }, { id: 'gingham', name: 'Ivory gingham' }
 ];
-let pc = { shape: 'rect', text: '', color: 'ivory', back: 'lattice', wrap: 'lattice' }, stripCanvas = null, videoBlob = null, wrapping = false;
+let pc = { shape: 'rect', text: '', color: 'ivory', back: 'lattice', wrap: 'lattice', scene: 'beige' }, stripCanvas = null, videoBlob = null, wrapping = false;
 const shapeById = id => PC_SHAPES.find(s => s.id === id), colorById = id => FRONT_COLORS.find(c => c.id === id);
 function shapePath(x, id, w, h) {
   x.beginPath();
@@ -1929,7 +1931,16 @@ function openStyle() {
   $('pcBacks').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.back = b.dataset.id; refreshStyle(); });
   refreshStyle(); showStep('pcStyle');
 }
+// the color behind the open holder, in the video and the saved picture
+const SCENES = [
+  { id: 'beige', name: 'Beige', c: '#efe4d3' }, { id: 'white', name: 'White', c: '#faf7f2' }, { id: 'blush', name: 'Blush', c: '#f2d8d5' },
+  { id: 'sage', name: 'Sage', c: '#dce5d3' }, { id: 'sky', name: 'Sky', c: '#d9e5ef' }, { id: 'lilac', name: 'Lilac', c: '#e4dcef' },
+  { id: 'wine', name: 'Wine', c: '#5e1a28', dark: 1 }, { id: 'choc', name: 'Chocolate', c: '#3b2a20', dark: 1 }, { id: 'black', name: 'Black', c: '#1b1816', dark: 1 }
+];
+const sceneOf = () => SCENES.find(c => c.id === pc.scene) || SCENES[0];
 function openWraps() {
+  $('scenes').innerHTML = SCENES.map(c => `<button class="sw" type="button" role="radio" aria-checked="${c.id === pc.scene}" aria-label="${c.name}" data-id="${c.id}" style="--c:${c.c}"></button>`).join('');
+  $('scenes').querySelectorAll('.sw').forEach(b => b.onclick = () => { pc.scene = b.dataset.id; $('scenes').querySelectorAll('.sw').forEach(o => o.setAttribute('aria-checked', o.dataset.id === pc.scene)); });
   $('wraps').innerHTML = WRAPS.map(p => { const c = document.createElement('canvas'); c.width = c.height = 180; const x = c.getContext('2d'); x.save(); x.beginPath(); x.roundRect(0, 0, 180, 180, 10); x.clip(); pattern(x, p.id, 180, 180, .8); x.restore(); return gridItem('wrapItem', p.id, p.name, c, p.id === pc.wrap); }).join('');
   fitGrid('wraps');
   $('wraps').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.wrap = b.dataset.id; markPicked('wraps', pc.wrap); });
@@ -2036,7 +2047,7 @@ function wrapAssets() {
 }
 function drawWrapFrame(x, A, t) {
   const W = x.canvas.width, H = x.canvas.height, cy = H * .46, top = cy - HH / 2;
-  x.fillStyle = '#efe4d3'; x.fillRect(0, 0, W, H); addGrain(x, W, H);
+  const sc = sceneOf(); x.fillStyle = sc.c; x.fillRect(0, 0, W, H); if (!sc.dark) addGrain(x, W, H);
   const appear = ease(t / .7), open = ease((t - 1.1) / 1.8) - ease((t - 4.6) / 1.4); // 0 closed .. 1 open, then closed again
   const spine = W / 2 - HW / 2 * (1 - open);
   x.save(); x.globalAlpha = appear;
@@ -2062,7 +2073,7 @@ function drawWrapFrame(x, A, t) {
   if (open > .5) { const g = x.createLinearGradient(spine - 14, 0, spine + 14, 0); g.addColorStop(0, 'rgba(59,42,32,0)'); g.addColorStop(.5, 'rgba(59,42,32,.16)'); g.addColorStop(1, 'rgba(59,42,32,0)'); x.fillStyle = g; x.fillRect(spine - 14, top, 28, HH); }
   x.restore();
   const words = ease((t - 6.3) / .7);
-  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .93); x.globalAlpha = 1; }
+  if (words > 0) { x.globalAlpha = words; x.fillStyle = sceneOf().dark ? '#f4ead8' : '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .93); x.globalAlpha = 1; }
 }
 const WRAP_LEN = 7.2;
 async function playWrap(record) {
@@ -2084,7 +2095,7 @@ async function playWrap(record) {
   lockFinish();
   $('wrapPanel').classList.remove('hide');
   try { document.querySelector('.wrapStage').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
-  $('allNote').textContent = videoBlob ? '' : 'This browser can\'t make the video, so you\'ll get the strip, your card and the pictures.';
+  $('allNote').textContent = videoBlob ? '' : 'This browser can\'t make the video, so you\'ll get the strip and the picture of the open holder.';
 }
 // ---- save and share ----
 async function cardBlob() {
@@ -2095,7 +2106,7 @@ async function cardBlob() {
   return new Promise(r => c.toBlob(r, 'image/png'));
 }
 async function bundle() {
-  const files = [new File([blob], 'once-strip.png', { type: 'image/png' }), new File([await cardBlob()], 'once-card.png', { type: 'image/png' })];
+  const files = [new File([blob], 'once-strip.png', { type: 'image/png' })];
   // a still of the open holder
   const As = wrapAssets();
   for (const [t, name] of [[3.8, 'once-holder.png']]) {
