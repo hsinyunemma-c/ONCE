@@ -623,7 +623,7 @@ const FILTERS = [
   // Fuji-style film: teal-green shadows, warm highlights, soft lifted blacks, grain, plus a light motion trail
   { id: 'ccd', name: 'Retro', exp: 1.03, con: 1.06, sat: 1.11, lift: 10, sh: [-8, 9, 7], hi: [12, 5, -10], warm: .45, vig: .16, grain: 11, glow: .034, motion: .0091 },
   // crisp black and white with deep blacks
-  { id: 'mono', name: 'Mono', mono: 1, exp: .99, con: 1.29, lift: -6, vig: .12, grain: 4 }
+  { id: 'mono', name: 'Mono', mono: 1, exp: 1.06, con: 1.12, lift: 14, vig: .06, grain: 4 }
 ];
 let fPick = 'original';
 const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
