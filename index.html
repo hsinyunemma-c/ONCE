@@ -1312,7 +1312,10 @@ function stampHoles(x, w, h) {
   x.restore();
 }
 function renderCard(side, scale = 1, opt = pc) {
-  const sh = shapeById(opt.shape), w = Math.round(sh.w * scale), h = Math.round(sh.h * scale), pad = Math.round(8 * scale) + 2;
+  const sh = shapeById(opt.shape);
+  // opt.size [w, h] draws the card at that size (used to fill the holder's tall page)
+  if (opt.size) scale = opt.size[0] / sh.w;
+  const w = opt.size ? opt.size[0] : Math.round(sh.w * scale), h = opt.size ? opt.size[1] : Math.round(sh.h * scale), pad = Math.round(8 * scale) + 2;
   const c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad * 2; const x = c.getContext('2d');
   x.translate(pad, pad);
   x.save(); shapePath(x, sh.id, w, h); x.shadowColor = 'rgba(59,42,32,.25)'; x.shadowBlur = 10 * scale; x.shadowOffsetY = 4 * scale; x.fillStyle = '#fff'; x.fill(); x.restore();
@@ -1377,7 +1380,10 @@ const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < .5 ? 2 * t * t : 1 - Math.pow(-2 *
 // ---- the strip holder: a fold-open paper folder, the card on the left, the strip tucked in on the right ----
 const HW = 300, HH = 600; // one panel of the holder
 function wrapAssets() {
-  const card = renderCard('front', .6), strip = stripCanvas || buildStrip(fImgs, frPick);
+  // the card fills the tall left page: shapes that can stretch get taller, round ones fill the width
+  const TALL = { heart: 1.4, triangle: 1.35, diamond: 1.6, arch: 1.6, stamp: 1.55, rect: 1.5, oval: 1.45, circle: 1, square: 1, scallop: 1 };
+  const cw = (HW - 28) * 2, ch = Math.min(cw * (TALL[pc.shape] || 1), (HH - 110) * 2);
+  const card = renderCard('front', 1, { ...pc, size: [Math.round(cw), Math.round(ch)] }), strip = stripCanvas || buildStrip(fImgs, frPick);
   // outside cover: the chosen paper, with a small cream label
   const cover = document.createElement('canvas'); cover.width = HW; cover.height = HH; const cx = cover.getContext('2d');
   pattern(cx, pc.wrap, HW, HH, 1.1);
@@ -1396,7 +1402,7 @@ function wrapAssets() {
     });
   };
   const left = page(x => {
-    const [w, h] = fit(card, HW - 64, HH - 120), X = (HW - w) / 2, Y = (HH - h) / 2 - 10;
+    const [w, h] = fit(card, HW - 20, HH - 96), X = (HW - w) / 2, Y = Math.max(22, (HH - 70 - h) / 2 + 4);
     x.save(); x.shadowColor = 'rgba(59,42,32,.22)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.drawImage(card, X, Y, w, h); x.restore();
     x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 34);
   });
