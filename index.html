@@ -425,7 +425,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
       <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="A paper holder opening to show your card on the left and your strip on the right"></canvas>
       <div class="panel hide" id="wrapPanel">
         <p class="pAsk">Your Once is ready.</p>
-        <p class="note">You'll get the strip, your card, a picture of the open holder and the video.</p>
+        <p class="note">You'll get the strip, your card, pictures of the open holder and the sleeve, and the video.</p>
         <div class="row"><button class="main" id="allSave">Save or share</button></div>
         <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
         <p class="note" id="allNote" aria-live="polite"></p>
@@ -1411,14 +1411,31 @@ function wrapAssets() {
     x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 8; x.shadowOffsetY = 2; x.drawImage(strip, X, Y, w, h); x.restore();
     corners(x, X, Y, w, h, 26);
   });
-  return { cover, left, right };
+  // the sleeve: deep burgundy paper with a gold frame, ONCE in gold and a thumb notch at the top
+  const SW = HW + 30, SH = HH - 64, sl = document.createElement('canvas'); sl.width = SW + 40; sl.height = SH + 40;
+  const sx = sl.getContext('2d'); sx.translate(20, 14);
+  const body = () => { sx.beginPath(); sx.moveTo(0, 0); sx.lineTo(SW / 2 - 34, 0); sx.arc(SW / 2, 0, 34, Math.PI, 0, true); sx.lineTo(SW, 0); sx.lineTo(SW, SH); sx.lineTo(0, SH); sx.closePath(); };
+  sx.save(); body(); sx.shadowColor = 'rgba(40,20,15,.35)'; sx.shadowBlur = 24; sx.shadowOffsetY = 10; sx.fillStyle = '#5e1726'; sx.fill(); sx.restore();
+  sx.save(); body(); sx.clip();
+  const sg = sx.createLinearGradient(0, 0, SW, SH); sg.addColorStop(0, '#6d1d2e'); sg.addColorStop(.55, '#5a1524'); sg.addColorStop(1, '#4a101d'); sx.fillStyle = sg; sx.fillRect(0, 0, SW, SH); addGrain(sx, SW, SH);
+  sx.fillStyle = 'rgba(255,255,255,.05)'; sx.fillRect(0, 0, SW, 3);
+  sx.restore();
+  sx.strokeStyle = '#c9a86a'; sx.lineWidth = 1.6; sx.strokeRect(16, 50, SW - 32, SH - 66); sx.lineWidth = .8; sx.strokeRect(22, 56, SW - 44, SH - 78);
+  sx.fillStyle = '#d9b97c'; sx.textAlign = 'center'; sx.textBaseline = 'middle';
+  sx.font = "700 40px 'Playfair Display', Georgia, serif"; sx.fillText('O N C E', SW / 2, SH * .5);
+  sx.fillRect(SW / 2 - 22, SH * .5 + 34, 44, 1.2);
+  sx.font = "400 14px 'Playfair Display', Georgia, serif"; sx.fillText('est. 2026', SW / 2, SH * .5 + 56);
+  sx.font = "400 12px Georgia, serif"; sx.fillText(today(), SW / 2, SH - 40);
+  return { cover, left, right, sleeve: sl };
 }
 function drawWrapFrame(x, A, t) {
   const W = x.canvas.width, H = x.canvas.height, cy = H * .46, top = cy - HH / 2;
   x.fillStyle = '#efe4d3'; x.fillRect(0, 0, W, H); addGrain(x, W, H);
-  const appear = ease(t / .7), open = ease((t - 1.1) / 1.8); // 0 closed .. 1 open
+  const appear = ease(t / .7), open = ease((t - 1.1) / 1.8) - ease((t - 4.6) / 1.4); // 0 closed .. 1 open, then closed again
+  const sleeveIn = ease((t - 6.2) / 1.2), settle = ease((t - 7.2) / .5);
   const spine = W / 2 - HW / 2 * (1 - open);
   x.save(); x.globalAlpha = appear;
+  x.translate(0, 18 * settle); // the holder sinks a little into the sleeve
   x.translate(W / 2, cy); x.scale(.92 + .08 * appear, .92 + .08 * appear); x.translate(-W / 2, -cy);
   // shadow under the holder
   x.save(); x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 30; x.shadowOffsetY = 12; x.fillStyle = '#F7F1E6';
@@ -1440,10 +1457,15 @@ function drawWrapFrame(x, A, t) {
   // the fold in the middle
   if (open > .5) { const g = x.createLinearGradient(spine - 14, 0, spine + 14, 0); g.addColorStop(0, 'rgba(59,42,32,0)'); g.addColorStop(.5, 'rgba(59,42,32,.16)'); g.addColorStop(1, 'rgba(59,42,32,0)'); x.fillStyle = g; x.fillRect(spine - 14, top, 28, HH); }
   x.restore();
-  const words = ease((t - 3.6) / .7);
-  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .9); x.globalAlpha = 1; }
+  // the sleeve rises from below and the closed holder sits in it, its top still showing
+  if (sleeveIn > 0) {
+    const sw = HW + 30, sh = HH - 64, sx = W / 2 - sw / 2, sy = top + 120 + (1 - sleeveIn) * (H - top);
+    x.drawImage(A.sleeve, sx - 20, sy - 14);
+  }
+  const words = ease((t - 7.6) / .7);
+  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .93); x.globalAlpha = 1; }
 }
-const WRAP_LEN = 5.2;
+const WRAP_LEN = 8.4;
 async function playWrap(record) {
   if (wrapping) return; wrapping = true;
   const cv = $('wrapCv'), x = cv.getContext('2d'), A = wrapAssets();
@@ -1463,7 +1485,7 @@ async function playWrap(record) {
   lockFinish();
   $('wrapPanel').classList.remove('hide');
   try { document.querySelector('.wrapStage').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { }
-  $('allNote').textContent = videoBlob ? '' : 'This browser can\'t make the video, so you\'ll get the strip and your card.';
+  $('allNote').textContent = videoBlob ? '' : 'This browser can\'t make the video, so you\'ll get the strip, your card and the pictures.';
 }
 // ---- save and share ----
 async function cardBlob() {
@@ -1476,8 +1498,11 @@ async function cardBlob() {
 async function bundle() {
   const files = [new File([blob], 'once-strip.png', { type: 'image/png' }), new File([await cardBlob()], 'once-card.png', { type: 'image/png' })];
   // a still of the open holder
-  const hc = document.createElement('canvas'); hc.width = 720; hc.height = 1080; drawWrapFrame(hc.getContext('2d'), wrapAssets(), WRAP_LEN);
-  const hb = await new Promise(r => hc.toBlob(r, 'image/png')); if (hb) files.push(new File([hb], 'once-holder.png', { type: 'image/png' }));
+  const As = wrapAssets();
+  for (const [t, name] of [[3.8, 'once-holder.png'], [WRAP_LEN, 'once-sleeve.png']]) {
+    const hc = document.createElement('canvas'); hc.width = 720; hc.height = 1080; drawWrapFrame(hc.getContext('2d'), As, t);
+    const hb = await new Promise(r => hc.toBlob(r, 'image/png')); if (hb) files.push(new File([hb], name, { type: 'image/png' }));
+  }
   if (videoBlob) { const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm'; files.push(new File([videoBlob], 'once-video.' + ext, { type: videoBlob.type })); }
   return files;
 }
