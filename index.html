@@ -879,14 +879,14 @@ $('useFilter').onclick = goShoot;
 $('view').addEventListener('click', () => { const v = $('cam'); if (stream && v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { } } });
 const FRAMES = [
   { id: 'wine', name: 'Burgundy gold' }, { id: 'black', name: 'Black' }, { id: 'white', name: 'White' }, { id: 'ivory', name: 'Ivory' },
-  { id: 'choc', name: 'Chocolate' }, { id: 'forest', name: 'Forest' }, { id: 'navy', name: 'Navy' },
+  { id: 'choc', name: 'Chocolate' }, { id: 'forest', name: 'Forest' }, { id: 'navy', name: 'Navy' }, { id: 'sky', name: 'Light blue' },
   { id: 'ribbon', name: 'Pink ribbon' }, { id: 'skydot', name: 'Sky dots' }, { id: 'lemon', name: 'Lemon check' }, { id: 'cocoa', name: 'Puppy shelf' }, { id: 'mint', name: 'Mint waves' },
   { id: 'lilac', name: 'Lilac night' }, { id: 'candy', name: 'Candy stripe' }, { id: 'cream', name: 'Cream party' }, { id: 'berry', name: 'Berry check' }, { id: 'ocean', name: 'Blue stripe song' },
   { id: 'admit', name: 'Admit two' }, { id: 'noir', name: 'Noir ticket' }, { id: 'daily', name: 'Once Daily' }, { id: 'cinema', name: 'Theater ticket' }, { id: 'board', name: 'Boarding pass' }
 ];
 let frPick = 'wine', fImgs = [];
 const FRAME_GROUPS = [
-  { name: 'Basic', ids: ['wine', 'black', 'white', 'ivory', 'choc', 'forest', 'navy'] },
+  { name: 'Basic', ids: ['wine', 'black', 'white', 'ivory', 'sky', 'choc', 'forest', 'navy'] },
   { name: 'Cute', ids: ['ribbon', 'skydot', 'lemon', 'cocoa', 'mint', 'lilac', 'candy', 'cream', 'berry', 'ocean'] },
   { name: 'Ticket', ids: ['admit', 'noir', 'daily', 'cinema', 'board'] }
 ];
@@ -1103,7 +1103,7 @@ function cuteStrip(imgs, id, zk = 1) {
 }
 
 // the basic set: one plain color, nothing printed but a small ONCE on the right
-const BASICS = { wine: ['#5e1a28', '#f4ead8', '#c9a86a'], black: ['#141213', '#f2efe8'], white: ['#fbfaf7', '#3B2A20'], ivory: ['#f3ecdf', '#5a4034'], choc: ['#3b2a20', '#f2e7d5'], forest: ['#2f4a3a', '#efe3c8'], navy: ['#24304a', '#eef1f6'] };
+const BASICS = { wine: ['#5e1a28', '#f4ead8', '#c9a86a'], black: ['#141213', '#f2efe8'], white: ['#fbfaf7', '#3B2A20'], ivory: ['#f3ecdf', '#5a4034'], choc: ['#3b2a20', '#f2e7d5'], forest: ['#2f4a3a', '#efe3c8'], navy: ['#24304a', '#eef1f6'], sky: ['#cfe1f1', '#2f4a66'] };
 function basicStrip(imgs, id, zk = 1) {
   const [bg, ink, gold] = BASICS[id] || BASICS.wine, n = imgs.length, W = 600, side = 40, top = 40, gap = 22, foot = 40;
   const pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width), H = top + n * ph + (n - 1) * gap + foot;
