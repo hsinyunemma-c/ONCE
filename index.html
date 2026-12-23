@@ -189,6 +189,11 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
 .mode:hover{background:#2a1c15}
 .mode b{display:block;margin:0 0 4px;padding-right:96px;font:700 22px 'Playfair Display',Georgia,serif;color:#e8cf9b}
 .mode span{display:block;font-size:15px;opacity:.92}
+.togPrev{width:min(100%,calc(46svh * var(--tk,.75)),300px);border-radius:10px;overflow:hidden;background:#3B2A20}
+.togPrev canvas{width:100%;height:auto;display:block}
+.linkBox{margin:0;width:min(100%,340px);padding:10px 12px;border:1px dashed #A67C52;border-radius:10px;background:light-dark(#fbf6ec,#2e2119);color:var(--choc);font-size:13px;line-height:1.4;word-break:break-all;user-select:all;-webkit-user-select:all;text-align:center}
+.togNote{max-width:360px}
+.small{font-size:12px;opacity:.85}
 .mode .soon{position:absolute;top:14px;right:16px;font-style:normal;font-size:12px;font-weight:700;background:#efc2bb;color:#3b2a21;border-radius:999px;padding:2px 10px}
 .mode:focus-visible{outline:3px solid #c9a26a;outline-offset:3px}
 .back{background:none;border:0;color:light-dark(#5a4034,#e9d6c4);text-decoration:underline;min-height:44px;font-weight:500}
@@ -308,7 +313,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
 <section id="modes" class="hide" aria-labelledby="modesTitle">
 <h2 id="modesTitle">How do you want to shoot?</h2>
 <button class="mode" id="modeBooth"><b>Classic</b><span>Take 2, 3 or 4 photos with the people right beside you.</span></button>
-<button class="mode" id="modeApart"><b>Always together</b><span>Friends far away can still end up on one strip.</span><i class="soon">Coming soon</i></button>
+<button class="mode" id="modeApart"><b>Always together</b><span>Take your half, send a link, and a friend far away takes theirs. You end up on one strip.</span></button>
 <p id="soonNote" aria-live="polite"></p>
 </section>
 <section id="countScreen" class="hide" aria-labelledby="countTitle">
@@ -339,6 +344,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
       <div class="flash" id="flash"></div>
     </div>
     <div class="row hide" id="camHelp"><button class="main" id="camRetry" type="button">Try again</button><button id="camPhone" type="button">Use phone camera</button></div>
+    <p class="note togNote hide" id="togNote" aria-live="polite"></p>
     <div class="slots" id="slots"></div>
     <div class="row">
       <button class="main" id="startBtn">Start</button>
@@ -361,7 +367,35 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
   <section class="filters frames hide" id="frames" aria-labelledby="frTitle">
     <h2 id="frTitle">Pick a frame</h2><i class="rule" aria-hidden="true"></i>
     <div class="frGroups" id="frGroups" role="radiogroup" aria-labelledby="frTitle"></div>
+    <p class="note hide" id="frNote" aria-live="polite"></p>
+    <div class="row hide" id="frRetryRow"><button id="frRetry" type="button">Send again</button></div>
     <div class="row frUse"><button class="start" id="useFrame">Use this frame</button></div>
+  </section>
+  <section class="filters hide" id="bgScreen" aria-labelledby="bgTitle">
+    <h2 id="bgTitle">Pick a background</h2><i class="rule" aria-hidden="true"></i>
+    <p class="note">Put you and your friend in the same place, or keep your own backgrounds.</p>
+    <div class="togPrev"><canvas id="bgCanvas" width="320" height="420" role="img" aria-label="Your photos with the chosen background and your friend's side"></canvas></div>
+    <div class="fList" id="bgList" role="radiogroup" aria-label="Backgrounds"></div>
+    <div class="row"><button class="start" id="bgUse">Make my link</button></div>
+    <p class="note" id="bgNote" aria-live="polite"></p>
+  </section>
+  <section class="filters hide" id="linkScreen" aria-labelledby="linkTitle">
+    <h2 id="linkTitle">Send your friend the link</h2><i class="rule" aria-hidden="true"></i>
+    <div class="togPrev"><canvas id="linkCanvas" width="320" height="420" role="img" aria-label="Your half of the photos"></canvas></div>
+    <p class="linkBox" id="linkTxt"></p>
+    <div class="row"><button class="main" id="linkShare" type="button">Send to a friend</button><button id="linkCopy" type="button">Copy link</button></div>
+    <p class="note">When your friend has taken their half, open this same link again to get your strip.</p>
+    <div class="row"><button class="quiet" id="linkCheck" type="button">Is my friend done?</button></div>
+    <p class="note" id="linkNote" aria-live="polite"></p>
+    <p class="note small">Your photos are kept for 3 days so your friend can join, then deleted.</p>
+  </section>
+  <section class="filters hide" id="joinScreen" aria-labelledby="joinTitle">
+    <h2 id="joinTitle">Your friend is waiting for you</h2><i class="rule" aria-hidden="true"></i>
+    <div class="togPrev hide" id="joinPrev"><canvas id="joinCanvas" width="320" height="420" role="img" aria-label="Your friend's half of the photos, with your side empty"></canvas></div>
+    <p class="note" id="joinTxt" aria-live="polite">Opening your friend's photos…</p>
+    <div class="row hide" id="joinGoRow"><button class="start" id="joinGo" type="button">Take my half</button></div>
+    <div class="row hide" id="joinRetryRow"><button class="main" id="joinRetry" type="button">Try again</button><button id="joinHome" type="button">Start my own</button></div>
+    <p class="note small hide" id="joinSmall">If this is your own link, just wait for your friend. The photos are kept for 3 days, then deleted.</p>
   </section>
   <section class="result hide" id="result">
     <div class="resWrap">
@@ -439,6 +473,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
 {
 const $ = id => document.getElementById(id);
 let N = 3; const shots = [];
+let TOG = null; // Always together: who this is (a takes the left half, b the right) and the halves
 let stream = null, busy = false, fallback = false, blob = null, flashOn = false, ac = null;
 function audioReady() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; } }
 function shutter() {
@@ -570,8 +605,21 @@ function showTries(i) {
 function hideTries() { $('tries').classList.add('hide'); }
 // bake the chosen filter into each photo the moment it is taken
 function baked(c) { return applyFilter(c, fById(fPick), c.width, c.height); }
-function put(c) { c = baked(c); lastShot = c; if (redoIdx >= 0) shots[redoIdx] = c; else shots.push(c); }
-function unput() { if (redoIdx >= 0) shots[redoIdx] = null; else shots.pop(); }
+function put(c) {
+  if (TOG) {
+    // keep the half as taken; the slot shows how the two halves will sit together
+    const k = slotNow(); TOG.half[k] = c;
+    if (TOG.role === 'b' && TOG.bg !== 'none' && SEG) { try { TOG.bMask[k] = segMask(c); } catch (e) { } }
+    c = togPreview(k, SHAPES[SHAPE].w, SHAPES[SHAPE].h);
+  }
+  c = baked(c); lastShot = c; if (redoIdx >= 0) shots[redoIdx] = c; else shots.push(c);
+}
+function unput() {
+  if (TOG) { const k = redoIdx >= 0 ? redoIdx : shots.length - 1; TOG.half[k] = null; if (TOG.bMask) TOG.bMask[k] = null; }
+  if (redoIdx >= 0) shots[redoIdx] = null; else shots.pop();
+}
+// in Always together each person fills half of the photo
+const capW = () => TOG ? SHAPES[SHAPE].w / 2 : SHAPES[SHAPE].w;
 function shotNo() { return redoIdx >= 0 ? redoIdx + 1 : shots.length; }
 function showStill() {
   const prev = $('view').querySelector('img') || document.createElement('img');
@@ -605,7 +653,7 @@ async function shoot() {
       for (const n of [5, 4, 3, 2, 1]) { $('count').textContent = n; await sleep(1000); }
       $('count').textContent = '';
       if (flashOn) { $('flash').classList.add('on'); await sleep(140); }
-      shutter(); put(smooth(grab(v, v.videoWidth, v.videoHeight, true)));
+      shutter(); put(smooth(grab(v, v.videoWidth, v.videoHeight, true, capW(), SHAPES[SHAPE].h)));
       if (flashOn) { setTimeout(() => $('flash').classList.remove('on'), 60); }
       else if (!reduce) { $('view').classList.add('snap'); setTimeout(() => $('view').classList.remove('snap'), 90); }
       drawSlots(); showStill();
@@ -625,7 +673,7 @@ async function picked(file) {
   try {
     const url = URL.createObjectURL(file), im = new Image(); im.src = url; await im.decode();
     { const k = slotNow(); tries[k] = (tries[k] || 0) + 1; showTries(k); }
-    put(smooth(grab(im, im.naturalWidth, im.naturalHeight, false))); URL.revokeObjectURL(url);
+    put(smooth(grab(im, im.naturalWidth, im.naturalHeight, false, capW(), SHAPES[SHAPE].h))); URL.revokeObjectURL(url);
     $('viewMsg').classList.add('hide');
     const prev = $('view').querySelector('img') || document.createElement('img'); prev.src = lastShot.toDataURL('image/jpeg', .8); prev.alt = ''; $('view').prepend(prev);
     drawSlots();
@@ -753,11 +801,11 @@ function placeView(where) {
 }
 function liveFrame(w, h) {
   const v = $('cam');
-  if (stream && v.videoWidth) return smooth(grab(v, v.videoWidth, v.videoHeight, true, w, h));
+  if (stream && v.videoWidth) return TOG ? togLive(v, w, h) : smooth(grab(v, v.videoWidth, v.videoHeight, true, w, h));
   return grab(sampleImg(), 300, 400, false, w, h);
 }
 function openFilters() {
-  hideNoteSteps(); thumbsLive = false;
+  hideNoteSteps(); hideTog(); thumbsLive = false;
   if (pending) answer('cancel');
   stopLoop(); hideStill(); endConfirm();
   $('booth').classList.add('hide'); $('result').classList.add('hide'); $('filters').classList.remove('hide');
@@ -796,7 +844,7 @@ function startLive() {
         if (!since) since = t; if (t - since > 1200) cv.classList.add('hide');
         return;
       }
-      x.drawImage(applyFilter(smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height)), fById(fPick), cv.width, cv.height), 0, 0);
+      x.drawImage(applyFilter(TOG ? togLive(v, cv.width, cv.height) : smooth(grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height)), fById(fPick), cv.width, cv.height), 0, 0);
       if (good < 3) {
         // check that the frame really arrived; if this browser draws nothing, show the plain camera
         let ok = true; try { ok = x.getImageData(cv.width >> 1, cv.height >> 1, 1, 1).data[3] > 0; } catch (e) { }
@@ -990,7 +1038,7 @@ async function buildFrameRow() {
   pickFrame(frPick);
 }
 function openFrames() {
-  hideNoteSteps();
+  hideNoteSteps(); hideTog();
   stopLoop(); $('liveFx').classList.add('hide');
   $('booth').classList.add('hide'); $('filters').classList.add('hide'); $('result').classList.add('hide'); $('frames').classList.remove('hide');
   window.scrollTo(0, 0);
@@ -1002,6 +1050,8 @@ function buildRedo() {
 }
 let finishing = false;
 async function finish() {
+  if (TOG && TOG.role === 'a') { openBgPick(); return; }
+  if (TOG && TOG.role === 'b') { togFinishB(); return; }
   if (finishing) return; finishing = true;
   const btn = $('useFilter'); btn.disabled = true; btn.textContent = 'One moment…';
   try {
@@ -1086,7 +1136,9 @@ async function shareStrip() {
   $('saveNote').textContent = 'Sharing doesn\'t work here. Press and hold the strip to save or share it.';
 }
 function reset() {
-  hideNoteSteps(); tries = []; hideTries();
+  hideNoteSteps(); hideTog(); tries = []; hideTries();
+  if (TOG) { TOG.half = []; TOG.bMask = []; }
+  $('togNote').classList.toggle('hide', !TOG); if (TOG) togNoteText();
   if (pending) answer('cancel');
   redoIdx = -1; redoOld = null;
   $('confirmRow').classList.add('hide'); $('startBtn').parentElement.classList.remove('hide'); hideStill();
@@ -1108,10 +1160,12 @@ $('letsStart').onclick = async () => {
   l.classList.add('opening');
   if (!calm) { await sleep(1350); l.classList.add('entering'); await sleep(820); }
   l.classList.add('hide'); l.classList.remove('opening', 'entering'); b.disabled = false;
-  const m = $('modes'); m.classList.remove('hide'); m.classList.add('enter'); window.scrollTo(0, 0);
   $('backBtn').classList.remove('hide');
+  if (roomParam) { openRoom(roomParam); return; }
+  const m = $('modes'); m.classList.remove('hide'); m.classList.add('enter'); window.scrollTo(0, 0);
 };
 $('modeBooth').onclick = () => {
+  TOG = null;
   $('modes').classList.add('hide'); const c = $('countScreen'); c.classList.remove('hide'); window.scrollTo(0, 0);
 };
 function stopCamera() {
@@ -1134,6 +1188,11 @@ $('backBtn').onclick = () => {
   if (busy || moving || finishing) return;
   const shown = id => !$(id).classList.contains('hide');
   if (wrapping) return;
+  if (TOG && shown('app')) {
+    if (shown('linkScreen') || shown('joinScreen') || shown('frames')) { goHome(); return; }
+    if (shown('bgScreen')) { reset(); return; }
+    if (TOG.role === 'b' && shown('booth') && redoIdx < 0) { if (pending) answer('cancel'); stopLoop(); $('booth').classList.add('hide'); hideTries(); joinReady(); window.scrollTo(0, 0); return; }
+  }
   if (shown('app') && shown('wrapDone')) { showStep('wrapPick'); window.scrollTo(0, 0); return; }
   if (shown('app') && shown('wrapPick')) { showStep('pcStyle'); return; }
   if (shown('app') && shown('pcStyle')) { openWrite(); return; }
@@ -1164,15 +1223,318 @@ $('backBtn').onclick = () => {
   }
   window.scrollTo(0, 0);
 };
-$('modeApart').onclick = () => { $('soonNote').textContent = 'This mode is coming soon. Try Classic for now.'; };
+$('modeApart').onclick = () => {
+  TOG = { role: 'a', half: [], aMask: [], bMask: [], bg: 'none' };
+  $('modes').classList.add('hide'); $('countScreen').classList.remove('hide'); window.scrollTo(0, 0);
+};
 $('startBtn').onclick = () => { audioReady(); shoot(); };
 $('camRetry').onclick = retryCam;
 $('camPhone').onclick = useFallback;
 $('flashBtn').onclick = () => { flashOn = !flashOn; $('flashBtn').setAttribute('aria-pressed', flashOn); $('flashTxt').textContent = flashOn ? 'Flash on' : 'Flash off'; };
 $('pickIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && (redoIdx >= 0 || shots.length < N)) picked(f); };
 $('resetBtn').onclick = reset;
-$('againBtn').onclick = () => { audioReady(); reset(); };
+$('againBtn').onclick = () => { if (TOG) { goHome(); return; } audioReady(); reset(); };
 $('saveBtn').onclick = saveStrip;
+
+// ===== Always together: one person per half, joined by a link =====
+// The free Supabase project that keeps the halves for 3 days. Its Project URL and publishable key are meant to be public.
+const ONCE_DB = { url: '', key: '' };
+const dbReady = () => !!(ONCE_DB.url && ONCE_DB.key);
+async function dbCall(fn, args) {
+  if (!dbReady()) throw new Error('not set up');
+  const h = { apikey: ONCE_DB.key, 'Content-Type': 'application/json' };
+  if (/^eyJ/.test(ONCE_DB.key)) h.Authorization = 'Bearer ' + ONCE_DB.key;
+  const r = await fetch(ONCE_DB.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(args) });
+  if (!r.ok) throw new Error('db ' + r.status);
+  return r.json();
+}
+const ROOM_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const roomParam = (() => { try { const r = new URLSearchParams(location.search).get('room'); return r && ROOM_RE.test(r) ? r.toLowerCase() : null; } catch (e) { return null; } })();
+const roomLink = id => location.origin + location.pathname + '?room=' + id;
+function myRooms() { try { return JSON.parse(localStorage.getItem('once-rooms') || '[]'); } catch (e) { return []; } }
+function rememberRoom(id) { try { const a = myRooms().filter(x => x !== id); a.unshift(id); localStorage.setItem('once-rooms', JSON.stringify(a.slice(0, 20))); } catch (e) { } }
+function goHome() { location.href = location.pathname; }
+const mkC = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const jpg = (c, q) => c.toDataURL('image/jpeg', q);
+function hideTog() { ['bgScreen', 'linkScreen', 'joinScreen'].forEach(id => $(id).classList.add('hide')); }
+function togNoteText() {
+  let t = TOG.role === 'a' ? 'You\'re on the left. Your friend takes the right side later, from your link.' : 'Your friend is on the left. Stay in the middle of your camera.';
+  if (TOG.role === 'b' && TOG.bg !== 'none' && !SEG) t += ' Getting the background ready…';
+  $('togNote').textContent = t;
+}
+
+// shared backgrounds: pleated booth curtains in Once's colors
+const BGS = [
+  { id: 'none', name: 'Your own' },
+  { id: 'blush', name: 'Blush', c: ['#c99f93', '#ddb9ab', '#f5e2d3', '#b88c80'] },
+  { id: 'champagne', name: 'Champagne', c: ['#c4a983', '#d9c19c', '#f4e7cc', '#b0936b'] },
+  { id: 'ivory', name: 'Ivory', c: ['#d6ccbb', '#e7dfd1', '#fbf7ee', '#c4b8a4'] },
+  { id: 'burgundy', name: 'Burgundy', c: ['#4a1220', '#6d1d2e', '#9b4555', '#3a0d18'] },
+  { id: 'sage', name: 'Sage', c: ['#8f9c86', '#a9b5a0', '#d8e0cf', '#7c8a74'] },
+  { id: 'blue', name: 'Dusty blue', c: ['#8797a8', '#a3b1c0', '#d6dfe8', '#738395'] },
+  { id: 'choc', name: 'Chocolate', c: ['#2e2019', '#4a3428', '#7a5b48', '#22170f'] }
+];
+const bgById = id => BGS.find(b => b.id === id) || BGS[0];
+function drawBg(x, id, W, H) {
+  const b = bgById(id); if (!b.c) return;
+  const [shadow, mid, light, crease] = b.c, n = 7, pw = W / n;
+  x.save(); x.fillStyle = mid; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < n; i++) {
+    const x0 = i * pw - pw * .04, w = pw * 1.08, g = x.createLinearGradient(x0, 0, x0 + w, 0);
+    g.addColorStop(0, shadow); g.addColorStop(.18, mid); g.addColorStop(.55, light); g.addColorStop(.82, mid); g.addColorStop(1, shadow);
+    x.fillStyle = g; x.fillRect(x0, 0, w, H);
+    x.strokeStyle = crease; x.globalAlpha = .55; x.lineWidth = Math.max(1, W / 260);
+    x.beginPath(); x.moveTo(i * pw + pw * .01, 0); x.lineTo(i * pw - pw * .03, H); x.stroke(); x.globalAlpha = 1;
+  }
+  // a little shade at the rail and the floor
+  const t = x.createLinearGradient(0, 0, 0, H * .12); t.addColorStop(0, 'rgba(0,0,0,.16)'); t.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = t; x.fillRect(0, 0, W, H * .12);
+  const f = x.createLinearGradient(0, H * .86, 0, H); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(1, 'rgba(0,0,0,.12)'); x.fillStyle = f; x.fillRect(0, H * .86, W, H * .14);
+  x.restore();
+}
+
+// cutting people out of their photos, on the phone (MediaPipe selfie segmenter, loaded only when a background is used)
+let SEG = null, segP = null, segTs = 0;
+function loadSeg() {
+  if (!segP) segP = Promise.race([(async () => {
+    const base = new URL('vendor/', location.href).href;
+    const { FilesetResolver, ImageSegmenter } = await import(base + 'vision_bundle.mjs');
+    const fs = await FilesetResolver.forVisionTasks(base + 'wasm');
+    const make = d => ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: base + 'selfie_segmenter.tflite', delegate: d }, runningMode: 'VIDEO', outputConfidenceMasks: true, outputCategoryMask: false });
+    try { SEG = await make('GPU'); } catch (e) { SEG = await make('CPU'); }
+    return SEG;
+  })(), sleep(45000).then(() => { throw new Error('slow'); })]).catch(e => { segP = null; throw e; });
+  return segP;
+}
+// a grey mask: white where the person is
+function segMask(c) {
+  const W = c.width, H = c.height, ts = Math.max(performance.now(), segTs + 1); segTs = ts;
+  const res = SEG.segmentForVideo(c, ts), mk = res.confidenceMasks[res.confidenceMasks.length - 1];
+  const f = mk.getAsFloat32Array(), mw = mk.width, mh = mk.height, sm = mkC(mw, mh), sx = sm.getContext('2d'), im = sx.createImageData(mw, mh), d = im.data;
+  for (let i = 0, j = 0; i < f.length; i++, j += 4) { const a = Math.max(0, Math.min(1, (f[i] - .35) / .3)) * 255; d[j] = d[j + 1] = d[j + 2] = a; d[j + 3] = 255; }
+  if (res.close) res.close();
+  sx.putImageData(im, 0, 0);
+  const m = mkC(W, H), mx = m.getContext('2d'); mx.imageSmoothingQuality = 'high'; mx.drawImage(sm, 0, 0, W, H);
+  return m;
+}
+function cutWith(c, gray) {
+  const W = c.width, H = c.height, o = mkC(W, H), x = o.getContext('2d'); x.drawImage(c, 0, 0, W, H);
+  const im = x.getImageData(0, 0, W, H), g = mkC(W, H), gx = g.getContext('2d'); gx.drawImage(gray, 0, 0, W, H);
+  const gd = gx.getImageData(0, 0, W, H).data;
+  for (let i = 3; i < im.data.length; i += 4) im.data[i] = gd[i - 3];
+  x.putImageData(im, 0, 0); return o;
+}
+const side = (img, mask, bg) => img && bg !== 'none' && mask ? cutWith(img, mask) : img;
+// one photo: the first person on the left half, the friend on the right half
+function togCell(left, right, bg, W, H) {
+  const c = mkC(W, H), x = c.getContext('2d'), hw = W / 2;
+  if (bg !== 'none') drawBg(x, bg, W, H); else { x.fillStyle = '#3B2A20'; x.fillRect(0, 0, W, H); }
+  if (left) x.drawImage(left, 0, 0, hw, H);
+  if (right) x.drawImage(right, hw, 0, hw, H);
+  return c;
+}
+// the empty side: a quiet spot that waits for the other person
+function drawSpot(x, ox, w, h, onBg, label) {
+  x.save();
+  if (!onBg) { x.fillStyle = '#e9dfd0'; x.fillRect(ox, 0, w, h); }
+  const cx = ox + w / 2, s = Math.min(w, h * .6);
+  x.strokeStyle = onBg ? 'rgba(255,255,255,.75)' : '#b9a48c'; x.lineWidth = Math.max(1.5, s / 90); x.setLineDash([s / 22, s / 30]);
+  x.beginPath(); x.arc(cx, h * .4, s * .2, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.moveTo(cx - s * .42, h); x.quadraticCurveTo(cx - s * .4, h * .62, cx, h * .62); x.quadraticCurveTo(cx + s * .4, h * .62, cx + s * .42, h); x.stroke();
+  x.setLineDash([]); x.fillStyle = onBg ? 'rgba(255,255,255,.92)' : '#7B5E4A'; x.textAlign = 'center';
+  x.font = `600 ${Math.round(Math.max(11, w * .1))}px 'Playfair Display', Georgia, serif`; x.fillText(label, cx, h * .14);
+  x.restore();
+}
+function togPreview(k, W, H) {
+  const bg = TOG.bg;
+  if (TOG.role === 'a') { const c = togCell(side(TOG.half[k], TOG.aMask[k], bg), null, bg, W, H); drawSpot(c.getContext('2d'), W / 2, W / 2, H, bg !== 'none', 'Your friend'); return c; }
+  const c = togCell(TOG.aCut[k] || TOG.aHalf[k], side(TOG.half[k], TOG.bMask[k], bg), bg, W, H);
+  if (!TOG.half[k]) drawSpot(c.getContext('2d'), W / 2, W / 2, H, bg !== 'none', 'You');
+  return c;
+}
+const togFull = (k, W, H) => togCell(side(TOG.aHalf[k], TOG.aMask[k], TOG.bg), side(TOG.half[k], TOG.bMask[k], TOG.bg), TOG.bg, W, H);
+// the live camera: your half beside your friend's (or the empty spot)
+function togLive(v, W, H) {
+  const me = smooth(grab(v, v.videoWidth, v.videoHeight, true, W / 2, H));
+  if (TOG.role === 'a') { const c = togCell(me, null, 'none', W, H); drawSpot(c.getContext('2d'), W / 2, W / 2, H, false, 'Your friend'); return c; }
+  const k = Math.min(slotNow(), N - 1);
+  let mm = null; if (TOG.bg !== 'none' && SEG) { try { mm = segMask(me); } catch (e) { } }
+  return togCell(TOG.aCut[k] || TOG.aHalf[k], mm ? cutWith(me, mm) : me, TOG.bg, W, H);
+}
+// a stack of the photos, for the preview boxes
+function drawStack(cv, cells) {
+  const n = cells.length, cw = 300, ch = Math.round(300 * R()), gap = 10, pad = 10, W = cw + pad * 2, H = n * ch + (n - 1) * gap + pad * 2;
+  cv.width = W; cv.height = H; const x = cv.getContext('2d'); x.fillStyle = '#3B2A20'; x.fillRect(0, 0, W, H);
+  const f = fById(fPick);
+  cells.forEach((c, i) => x.drawImage(applyFilter(c, f, cw, ch), pad, pad + i * (ch + gap)));
+  cv.parentElement.style.setProperty('--tk', (W / H).toFixed(4));
+}
+const prevCells = () => Array.from({ length: N }, (_, k) => togPreview(k, 300, Math.round(300 * R())));
+
+// person A, after shooting: pick a background, then make the link
+let bgPick = 'none';
+function openBgPick() {
+  stopLoop(); $('liveFx').classList.add('hide'); hideTries(); hideStill(); endConfirm();
+  ['booth', 'filters', 'frames', 'result'].forEach(id => $(id).classList.add('hide')); hideTog(); $('bgScreen').classList.remove('hide');
+  $('bgNote').textContent = ''; bgPick = TOG.bg || 'none';
+  $('bgList').innerHTML = BGS.map(b => {
+    const c = mkC(60, Math.round(60 * R())), x = c.getContext('2d');
+    if (b.id === 'none') { x.drawImage(TOG.half[0], 0, 0, 30, c.height); drawSpot(x, 30, 30, c.height, false, ''); } else drawBg(x, b.id, c.width, c.height);
+    return `<button class="fItem" type="button" role="radio" aria-checked="${b.id === bgPick}" data-bg="${b.id}"><img alt="" src="${jpg(c, .85)}"><span>${b.name}</span></button>`;
+  }).join('');
+  $('bgList').querySelectorAll('.fItem').forEach(b => b.onclick = () => pickBg(b.dataset.bg));
+  drawStack($('bgCanvas'), prevCells());
+  window.scrollTo(0, 0);
+}
+async function pickBg(id) {
+  bgPick = id;
+  $('bgList').querySelectorAll('.fItem').forEach(b => b.setAttribute('aria-checked', b.dataset.bg === id));
+  if (id !== 'none' && !Array.from({ length: N }, (_, k) => TOG.aMask[k]).every(Boolean)) {
+    $('bgNote').textContent = 'Getting the background ready… The first time can take a little while.'; $('bgUse').disabled = true;
+    try { await loadSeg(); for (let k = 0; k < N; k++) if (!TOG.aMask[k]) TOG.aMask[k] = segMask(TOG.half[k]); $('bgNote').textContent = ''; }
+    catch (e) { bgPick = 'none'; $('bgList').querySelectorAll('.fItem').forEach(b => b.setAttribute('aria-checked', b.dataset.bg === 'none')); $('bgNote').textContent = 'The backgrounds couldn\'t load here, so you\'ll each keep your own. You can still make the link.'; }
+    $('bgUse').disabled = false;
+  }
+  TOG.bg = bgPick; drawStack($('bgCanvas'), prevCells());
+}
+$('bgUse').onclick = async () => {
+  const btn = $('bgUse'); if (btn.disabled) return;
+  if (!dbReady()) { $('bgNote').textContent = 'Sending links isn\'t switched on yet. Once still needs its photo storage connected.'; return; }
+  btn.disabled = true; btn.textContent = 'Making your link…'; $('bgNote').textContent = '';
+  try {
+    const payload = { v: 1, n: N, shape: SHAPE, filter: fPick, bg: TOG.bg, photos: TOG.half.slice(0, N).map(c => jpg(c, .85)), masks: TOG.bg !== 'none' ? TOG.aMask.slice(0, N).map(c => jpg(c, .8)) : [] };
+    const id = await dbCall('once_create', { payload });
+    if (typeof id !== 'string' || !ROOM_RE.test(id)) throw new Error('no id');
+    TOG.room = id.toLowerCase(); rememberRoom(TOG.room);
+    openLinkScreen(false);
+  } catch (e) { $('bgNote').textContent = 'The link couldn\'t be made. Check your internet, then tap Make my link again.'; }
+  finally { btn.disabled = false; btn.textContent = 'Make my link'; }
+};
+function openLinkScreen(returning) {
+  ['booth', 'filters', 'frames', 'result'].forEach(id => $(id).classList.add('hide')); hideTog(); $('linkScreen').classList.remove('hide');
+  $('linkTitle').textContent = returning ? 'Waiting for your friend' : 'Send your friend the link';
+  $('linkTxt').textContent = roomLink(TOG.room); $('linkNote').textContent = returning ? 'Your friend hasn\'t taken their half yet.' : '';
+  drawStack($('linkCanvas'), prevCells());
+  window.scrollTo(0, 0);
+}
+async function copyLink() {
+  try { await navigator.clipboard.writeText(roomLink(TOG.room)); $('linkNote').textContent = 'Link copied.'; }
+  catch (e) { $('linkNote').textContent = 'Press and hold the link above to copy it.'; }
+}
+$('linkCopy').onclick = copyLink;
+$('linkShare').onclick = async () => {
+  try { if (navigator.share) { await navigator.share({ title: 'Once', text: 'Take your half of our Once photos', url: roomLink(TOG.room) }); return; } }
+  catch (e) { if (e && e.name === 'AbortError') return; }
+  copyLink();
+};
+$('linkCheck').onclick = async () => {
+  $('linkNote').textContent = 'Checking…';
+  try {
+    const r = await dbCall('once_get', { room: TOG.room });
+    if (!r) { $('linkNote').textContent = 'This link has ended. Links last 3 days.'; return; }
+    if (!r.b) { $('linkNote').textContent = 'Not yet. Your strip will be here once your friend takes their half.'; return; }
+    await openFinished(r);
+  } catch (e) { $('linkNote').textContent = 'That didn\'t work. Check your internet, then try again.'; }
+};
+
+// opening a link
+async function loadHalf(u, w, h) {
+  if (typeof u !== 'string' || !u.startsWith('data:image/jpeg;base64,') || u.length > 2500000) throw new Error('bad photo');
+  const im = new Image(); im.src = u; await im.decode();
+  const c = mkC(w, h); c.getContext('2d').drawImage(im, 0, 0, w, h); return c;
+}
+const loadAll = (list, w, h) => Promise.all(list.map(u => loadHalf(u, w, h)));
+function joinMsg(text, retry) {
+  $('joinScreen').classList.remove('hide'); $('joinPrev').classList.add('hide'); $('joinGoRow').classList.add('hide'); $('joinSmall').classList.add('hide');
+  $('joinTitle').textContent = 'Always together'; $('joinTxt').textContent = text;
+  $('joinRetryRow').classList.toggle('hide', !retry && retry !== false); $('joinRetry').classList.toggle('hide', !retry);
+}
+async function openRoom(id) {
+  $('topBar').classList.remove('hide'); $('app').classList.remove('hide'); $('booth').classList.add('hide');
+  ['filters', 'frames', 'result'].forEach(s => $(s).classList.add('hide')); hideTog();
+  joinMsg('Opening your friend\'s photos…'); $('joinRetryRow').classList.add('hide');
+  let r;
+  try { r = await dbCall('once_get', { room: id }); }
+  catch (e) { joinMsg(dbReady() ? 'The photos couldn\'t load. Check your internet, then tap Try again.' : 'This link can\'t open yet.', dbReady()); return; }
+  try {
+    const a = r && r.a;
+    if (!a || !Array.isArray(a.photos)) { joinMsg('This link has ended. Links last 3 days after the first photos are taken.', false); return; }
+    N = Math.min(4, Math.max(2, a.n | 0)); SHAPE = SHAPES[a.shape] ? a.shape : 'tall'; fPick = fById(a.filter) ? a.filter : 'original'; applyShape();
+    const bg = BGS.some(b => b.id === a.bg) ? a.bg : 'none', W = SHAPES[SHAPE].w / 2, H = SHAPES[SHAPE].h;
+    if (a.photos.length < N) throw new Error('short');
+    const aHalf = await loadAll(a.photos.slice(0, N), W, H);
+    const aMask = bg !== 'none' && Array.isArray(a.masks) && a.masks.length >= N ? await loadAll(a.masks.slice(0, N), W, H) : [];
+    TOG = { role: 'b', room: id, bg: aMask.length ? bg : 'none', aHalf, aMask, aCut: [], half: [], bMask: [] };
+    if (r.b) { await openFinished(r); return; }
+    if (myRooms().includes(id)) { TOG = { role: 'a', room: id, bg: TOG.bg, half: aHalf, aMask, bMask: [] }; openLinkScreen(true); return; }
+    TOG.aCut = aHalf.map((c, k) => side(c, aMask[k], TOG.bg));
+    joinReady();
+    if (TOG.bg !== 'none') loadSeg().then(() => { if (!$('togNote').classList.contains('hide')) togNoteText(); }).catch(() => { });
+  } catch (e) { joinMsg('This link\'s photos couldn\'t be read. Ask your friend to make a new link.', false); }
+}
+function joinReady() {
+  hideTog(); $('joinScreen').classList.remove('hide'); $('joinRetryRow').classList.add('hide');
+  $('joinTitle').textContent = 'Your friend is waiting for you';
+  $('joinTxt').textContent = `Your friend took their half of ${N} photos. Take yours, and you'll end up on one strip.`;
+  $('joinPrev').classList.remove('hide'); $('joinGoRow').classList.remove('hide'); $('joinSmall').classList.remove('hide');
+  TOG.half = []; TOG.bMask = []; drawStack($('joinCanvas'), prevCells());
+}
+$('joinRetry').onclick = () => openRoom(roomParam);
+$('joinHome').onclick = goHome;
+$('joinGo').onclick = async () => {
+  audioReady(); $('joinScreen').classList.add('hide');
+  shots.length = 0; tries = []; drawSlots(); placeView('booth'); reset();
+  if (!stream && !fallback) {
+    $('viewMsg').textContent = 'Opening the camera…'; $('viewMsg').classList.remove('hide');
+    try { await openCam(); } catch (e) { camProblem(e); }
+  }
+};
+// both halves are in: put them together, then pick a frame like Classic
+async function openFinished(r) {
+  const a = r.a, b = r.b, W = SHAPES[SHAPE].w / 2, H = SHAPES[SHAPE].h;
+  const aHalf = TOG.aHalf || TOG.half, aMask = TOG.aMask || [];
+  const bHalf = await loadAll(b.photos.slice(0, N), W, H);
+  const useBg = TOG.bg !== 'none' && aMask.length >= N && Array.isArray(b.masks) && b.masks.length >= N;
+  const bMask = useBg ? await loadAll(b.masks.slice(0, N), W, H) : [];
+  TOG = { role: 'done', room: TOG.room, bg: useBg ? TOG.bg : 'none', aHalf, aMask, half: bHalf, bMask };
+  await togStrip(false);
+}
+let togBusy = false;
+async function togStrip(send) {
+  const W = SHAPES[SHAPE].w, H = SHAPES[SHAPE].h;
+  fImgs = Array.from({ length: N }, (_, k) => baked(togFull(k, W, H)));
+  shots.length = 0; fImgs.forEach(c => shots.push(c));
+  await Promise.race([Promise.all([document.fonts.load('700 60px Fraunces'), document.fonts.load('40px "Great Vibes"'), document.fonts.load('700 56px "Playfair Display"')]).catch(() => { }), sleep(1200)]);
+  await buildFrameRow(); buildRedo();
+  $('frNote').classList.add('hide'); $('frRetryRow').classList.add('hide');
+  openFrames();
+  if (send) togSend();
+}
+async function togFinishB() {
+  if (togBusy) return; togBusy = true;
+  $('note').textContent = 'Putting you together…';
+  try {
+    if (TOG.bg !== 'none') {
+      try { await loadSeg(); for (let k = 0; k < N; k++) if (!TOG.bMask[k]) TOG.bMask[k] = segMask(TOG.half[k]); }
+      catch (e) { TOG.bg = 'none'; }
+    }
+    await togStrip(true);
+  } catch (e) { $('note').textContent = 'Something went wrong putting your photos together. Tap Retake to try again.'; }
+  finally { togBusy = false; }
+}
+async function togSend() {
+  const note = t => { $('frNote').textContent = t; $('frNote').classList.remove('hide'); };
+  $('frRetryRow').classList.add('hide'); note('Sending your half to your friend…');
+  const payload = { v: 1, bg: TOG.bg, photos: TOG.half.slice(0, N).map(c => jpg(c, .85)), masks: TOG.bg !== 'none' ? TOG.bMask.slice(0, N).map(c => jpg(c, .8)) : [] };
+  for (let i = 0; i < 3; i++) {
+    try {
+      const ok = await dbCall('once_finish', { room: TOG.room, payload });
+      note(ok ? 'Sent. Your friend can open the same link to get the strip too.' : 'Someone already took the other half on this link, so your friend won\'t get this strip. You can still keep yours.');
+      return;
+    } catch (e) { await sleep(1500 * (i + 1)); }
+  }
+  note('Your half didn\'t reach your friend yet. Check your internet, then tap Send again.'); $('frRetryRow').classList.remove('hide');
+}
+$('frRetry').onclick = togSend;
 
 drawSlots();
 // ===== Leave a note: card, style, wrapping, video, save and share =====
@@ -1609,7 +1971,7 @@ $('wrapGo').onclick = () => { videoBlob = null; showStep('wrapDone'); playWrap(t
 $('wrapAgain').onclick = () => playWrap(false);
 $('allSave').onclick = async () => saveFiles(await bundle(), 'allNote');
 
-$('allOver').onclick = () => { unlockFinish(); $('backBtn').classList.remove('hide'); audioReady(); pc.text = ''; videoBlob = null; reset(); };
+$('allOver').onclick = () => { if (TOG) { goHome(); return; } unlockFinish(); $('backBtn').classList.remove('hide'); audioReady(); pc.text = ''; videoBlob = null; reset(); };
 }
 </script>
 <script src="js/gsap.min.js?v=74"></script>
