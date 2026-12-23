@@ -28,7 +28,7 @@ main{max-width:440px;margin:0 auto;padding:12px 16px 32px}
 .flash{position:fixed;inset:0;z-index:30;background:#fff;opacity:0;pointer-events:none;transition:opacity .3s}
 .flash.on{opacity:1;transition:none}
 .flashBtn{position:absolute;top:10px;right:10px;z-index:2;min-height:30px!important;padding:0 12px!important;font-size:12px!important;font-weight:600!important;letter-spacing:.04em;border:1px solid rgba(242,231,213,.45)!important;background:rgba(59,42,32,.55)!important;color:#F2E7D5!important;gap:5px!important}
-.triesTop{margin:0 0 4px;min-height:1.3em;font:600 15px/1.3 'Playfair Display',Georgia,serif;letter-spacing:.14em;color:var(--wine)}
+.triesTop{margin:4px 0 0;min-height:1.3em;font:600 15px/1.3 'Playfair Display',Georgia,serif;letter-spacing:.14em;color:var(--wine)}
 .triesTop.hide{visibility:hidden}
 .flashBtn[aria-pressed=true]{background:#F2E7D5!important;color:#3B2A20!important;border-color:#F2E7D5!important}
 .view.snap video{opacity:.55;transition:none}
@@ -327,7 +327,7 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
 <button class="cnt shp" type="button" data-shape="tall"><i class="mini" aria-hidden="true"></i><b>Tall</b><span>portrait</span></button>
 </div>
 </section>
-<header class="hide" id="topBar"><p class="triesTop hide" id="tries" aria-live="polite"></p><h1>Once</h1></header>
+<header class="hide" id="topBar"><h1>Once</h1><p class="triesTop hide" id="tries" aria-live="polite"></p></header>
 <main id="app" class="hide">
   <section class="booth" id="booth">
     <div class="view" id="view">
