@@ -450,11 +450,9 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
   </section>
   <section class="filters noteStep hide" id="pcStyle" aria-labelledby="pcStyleTitle">
     <h2 id="pcStyleTitle">Style your card</h2><i class="rule" aria-hidden="true"></i>
-    <div class="pcPrev"><figure><img id="pcFrontImg" alt="The front of your card"><figcaption>Front</figcaption></figure><figure><img id="pcBackImg" alt="The back of your card"><figcaption>Back</figcaption></figure></div>
+    <div class="pcPrev"><figure><img id="pcFrontImg" alt="The front of your card"><figcaption>Front</figcaption></figure></div>
     <p class="pLabel" id="pcColorLabel">Front color</p>
     <div class="swRow" id="pcColors" role="radiogroup" aria-labelledby="pcColorLabel"></div>
-    <p class="pLabel" id="pcBackLabel">Back pattern</p>
-    <div class="pcGrid" id="pcBacks" role="radiogroup" aria-labelledby="pcBackLabel"></div>
     <div class="row frUse"><button class="start" id="pcStyleNext">Next</button></div>
   </section>
   <section class="filters noteStep hide" id="wrapPick" aria-labelledby="wrapTitle">
@@ -880,15 +878,15 @@ function goShoot() {
 $('useFilter').onclick = goShoot;
 $('view').addEventListener('click', () => { const v = $('cam'); if (stream && v.paused) { try { const pp = v.play(); if (pp && pp.catch) pp.catch(() => { }); } catch (e) { } } });
 const FRAMES = [
-  { id: 'forest', name: 'Forest lace' }, { id: 'wine', name: 'Wine bows' }, { id: 'plum', name: 'Plum stars' }, { id: 'dots', name: 'Cream dots' },
-  { id: 'stripe', name: 'Blue stripe' }, { id: 'arches', name: 'Cocoa arches' }, { id: 'ivory', name: 'Ivory' },
+  { id: 'wine', name: 'Burgundy gold' }, { id: 'black', name: 'Black' }, { id: 'white', name: 'White' }, { id: 'ivory', name: 'Ivory' },
+  { id: 'choc', name: 'Chocolate' }, { id: 'forest', name: 'Forest' }, { id: 'navy', name: 'Navy' },
   { id: 'ribbon', name: 'Pink ribbon' }, { id: 'skydot', name: 'Sky dots' }, { id: 'lemon', name: 'Lemon check' }, { id: 'cocoa', name: 'Puppy shelf' }, { id: 'mint', name: 'Mint waves' },
   { id: 'lilac', name: 'Lilac night' }, { id: 'candy', name: 'Candy stripe' }, { id: 'cream', name: 'Cream party' }, { id: 'berry', name: 'Berry check' }, { id: 'ocean', name: 'Blue stripe song' },
   { id: 'admit', name: 'Admit two' }, { id: 'noir', name: 'Noir ticket' }, { id: 'daily', name: 'Once Daily' }, { id: 'cinema', name: 'Theater ticket' }, { id: 'board', name: 'Boarding pass' }
 ];
-let frPick = 'forest', fImgs = [];
+let frPick = 'wine', fImgs = [];
 const FRAME_GROUPS = [
-  { name: 'Basic', ids: ['forest', 'wine', 'plum', 'dots', 'stripe', 'arches', 'ivory'] },
+  { name: 'Basic', ids: ['wine', 'black', 'white', 'ivory', 'choc', 'forest', 'navy'] },
   { name: 'Cute', ids: ['ribbon', 'skydot', 'lemon', 'cocoa', 'mint', 'lilac', 'candy', 'cream', 'berry', 'ocean'] },
   { name: 'Ticket', ids: ['admit', 'noir', 'daily', 'cinema', 'board'] }
 ];
@@ -1007,11 +1005,14 @@ function bgStars(x, W, H, bg, col) { x.fillStyle = bg; x.fillRect(0, 0, W, H); x
 function barcode(x, X, Y, w, h, col) { x.fillStyle = col; let px = X; while (px < X + w) { const bw = pick([1.5, 2.5, 3.5, 1.5, 5]); if (px + bw > X + w) break; x.fillRect(px, Y, bw, h); px += bw + pick([1.5, 2.5, 3.5]); } }
 function punch(x, cx, cy, r) { x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.restore(); }
 function spaced(t, n = 1) { return t.split('').join(String.fromCharCode(8202).repeat(n)); }
-function onceLogo(x, W, H, col, r = 28) {
-  x.save(); x.translate(W - r * .45 - 10, H - 18); x.rotate(-Math.PI / 2);
-  x.font = `700 ${r}px 'Playfair Display', Georgia, serif`; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
-  if (col === '#fff' || col === '#ffffff') { x.shadowColor = 'rgba(40,30,40,.35)'; x.shadowBlur = 3; }
-  x.fillStyle = col; x.fillText(spaced('ONCE', 2), 0, 0); x.restore();
+const lum = hex => { const n = parseInt(String(hex).replace('#', '').padEnd(6, 'f').slice(0, 6), 16); return (.299 * (n >> 16) + .587 * ((n >> 8) & 255) + .114 * (n & 255)) / 255; };
+function onceLogo(x, W, H, col, r = 28, margin = 0, under) {
+  const cap = r * .72, cx = margin ? W - margin / 2 + cap / 2 : W - r * .45 - 10;
+  x.save(); x.translate(cx, H - (margin ? Math.max(14, margin * .6) : 18)); x.rotate(-Math.PI / 2);
+  x.font = `700 ${r}px 'Playfair Display', Georgia, serif`; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+  const t = spaced('ONCE', 2), light = lum(col) > .6;
+  if (!under || Math.abs(lum(under) - lum(col)) < .55) { x.strokeStyle = light ? 'rgba(30,20,20,.55)' : 'rgba(255,255,255,.9)'; x.lineWidth = Math.max(2, r * .16); x.strokeText(t, 0, 0); }
+  x.fillStyle = col; x.fillText(t, 0, 0); x.restore();
 }
 
 // ----- cute doodles: pastel crayon fills and a navy marker line -----
@@ -1063,7 +1064,7 @@ function dd(x, kind, cx, cy, s, c, word) { x.save(); x.translate(cx, cy); x.rota
 
 // the cute set: background, window shape and a kit of doodles and words for each
 const CUTE = {
-  ribbon: { bg: (x, W, H) => bgStripes(x, W, H, '#f6d3df', '#e9a7bd', 14, true), win: 'circle', c: { pink: '#f4b3c8', pink2: '#e98aa8', yellow: '#f2d65c', blue: '#8fb2e8' }, kit: ['pearls', 'crown', 'swirl', 'button', 'star', 'sparkle', 'squiggle', 'bow'], words: ['best day', 'love this'], foot: 'cake', footWord: 'celebrate us!', logo: '#fff' },
+  ribbon: { bg: (x, W, H) => bgStripes(x, W, H, '#f6d3df', '#e9a7bd', 14, true), win: 'circle', c: { pink: '#f4b3c8', pink2: '#e98aa8', yellow: '#f2d65c', blue: '#8fb2e8' }, kit: ['pearls', 'crown', 'swirl', 'button', 'star', 'sparkle', 'squiggle', 'bow'], words: ['best day', 'love this'], foot: 'cake', footWord: 'celebrate us!', logo: '#c4547a' },
   skydot: { bg: (x, W, H) => bgDots(x, W, H, '#bcdcf4', '#fff', 6, 34), win: 'notch', border: 9, ink: true, c: { pink: '#f7c2d2', yellow: '#f7dd6e', blue: '#9cc3ee' }, kit: ['cloud', 'star', 'note', 'sparkle', 'bunny', 'heart'], words: ['you & me', 'yay!'], foot: 'bunting', footWord: 'together', logo: '#4f86c0' },
   lemon: { bg: (x, W, H) => bgCheck(x, W, H, '#f6fbd8', '#dbeca0', 22), win: 'scallop', border: 8, borderCol: '#fff', c: { pink: '#f6b5c9', yellow: '#f7d96a', blue: '#a9cdf0', brown: '#c7926a' }, kit: ['cat', 'envelope', 'star', 'heart', 'sparkle', 'flower'], words: ['meow', 'so fun'], foot: 'cake', footWord: 'yay!', logo: '#7b9a3c' },
   cocoa: { bg: (x, W, H) => bgPlanks(x, W, H, '#c99671', '#8a5a3c'), win: 'arch', border: 9, borderCol: '#fffaf2', c: { pink: '#f2b8a8', yellow: '#f3d27a', blue: '#9cc0ea', brown: '#9a6b4f' }, kit: ['puppy', 'muffin', 'flower', 'puppy', 'flower', 'star'], words: ['woof', 'hi!'], foot: 'bunting', footWord: 'welcome home', logo: '#fff' },
@@ -1100,45 +1101,18 @@ function cuteStrip(imgs, id, zk = 1) {
   return c;
 }
 
-// the basic set: plain colors, lace and stripes, one serif line
+// the basic set: one plain color, nothing printed but a small ONCE on the right
+const BASICS = { wine: ['#5e1a28', '#f4ead8', '#c9a86a'], black: ['#141213', '#f2efe8'], white: ['#fbfaf7', '#3B2A20'], ivory: ['#f3ecdf', '#5a4034'], choc: ['#3b2a20', '#f2e7d5'], forest: ['#2f4a3a', '#efe3c8'], navy: ['#24304a', '#eef1f6'] };
 function basicStrip(imgs, id, zk = 1) {
-  const n = imgs.length, W = 600, side = 54, top = 54, gap = 30, foot = 170;
-  const pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width), H = top + n * ph + (n - 1) * gap + foot, end = top + n * ph + (n - 1) * gap, fy = end + foot * .5;
+  const [bg, ink, gold] = BASICS[id] || BASICS.wine, n = imgs.length, W = 600, side = 40, top = 40, gap = 22, foot = 40;
+  const pw = W - side * 2, ph = Math.round(pw * imgs[0].height / imgs[0].width), H = top + n * ph + (n - 1) * gap + foot;
   const c = mkC(W * zk, H * zk), x = c.getContext('2d'); x.scale(zk, zk);
-  const cell = i => [side, top + i * (ph + gap), pw, ph];
-  const title = (t, col, font, y = fy) => { x.fillStyle = col; x.textAlign = 'center'; x.font = font; x.fillText(t, W / 2, y); };
-  if (id === 'forest' || id === 'wine') {
-    x.fillStyle = id === 'forest' ? '#2f4a3a' : '#5e1a28'; x.fillRect(0, 0, W, H);
-    imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'rect', X, Y, w, h, { lace: 12, laceCol: '#efe3c8' }); if (id === 'wine') [[X - 4, Y - 4], [X + w + 4, Y - 4], [X - 4, Y + h + 4], [X + w + 4, Y + h + 4]].forEach(([a, b]) => bow(x, a, b, 15, '#efe3c8')); });
-    title('Once', '#efe3c8', "italic 400 64px 'Great Vibes', Georgia, serif", fy + 6);
-    title(spaced(today(), 2), '#efe3c8', "400 17px 'Playfair Display', Georgia, serif", fy + 42);
-  } else if (id === 'plum') {
-    bgStars(x, W, H, '#3d2a3e', '#e8a9c0');
-    imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'rect', X, Y, w, h, { border: 8, borderCol: '#f7eef2' }); });
-    x.fillStyle = '#e8a9c0'; x.beginPath(); x.roundRect(W / 2 - 150, fy - 36, 300, 60, 30); x.fill();
-    title('Once is forever.', '#3d2a3e', "italic 700 30px 'Playfair Display', Georgia, serif", fy + 4);
-  } else if (id === 'dots') {
-    bgDots(x, W, H, '#f6efe1', '#2c2420', 7, 34);
-    imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'rect', X, Y, w, h, { border: 12, borderCol: '#fff', shadow: true }); x.strokeStyle = '#2c2420'; x.lineWidth = 2; x.setLineDash([2, 6]); x.lineCap = 'round'; x.strokeRect(X - 6, Y - 6, w + 12, h + 12); x.setLineDash([]); });
-    x.fillStyle = '#fff'; x.fillRect(W / 2 - 160, fy - 40, 320, 66);
-    title('Once', '#2c2420', "400 48px 'Great Vibes', Georgia, serif", fy + 8);
-  } else if (id === 'stripe') {
-    bgStripes(x, W, H, '#cfe2f3', '#5b3a2a', 22, false);
-    imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'rect', X, Y, w, h, { border: 12, borderCol: '#fffaf2' }); });
-    x.fillStyle = '#fffaf2'; x.fillRect(W / 2 - 170, fy - 40, 340, 66);
-    title('Once is forever', '#5b3a2a', "400 46px 'Great Vibes', Georgia, serif", fy + 8);
-  } else if (id === 'arches') {
-    bgStripes(x, W, H, '#f3e7d5', '#7a4b33', 14, false);
-    imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'scarch', X + 10, Y, w - 20, h, { border: 10, borderCol: '#a9c8e6' }); });
-    x.fillStyle = '#f3e7d5'; x.fillRect(W / 2 - 150, fy - 38, 300, 64);
-    title(spaced('ONCE', 3), '#7a4b33', "700 34px 'Playfair Display', Georgia, serif", fy + 4);
-  } else {
-    x.fillStyle = '#f6f0e4'; x.fillRect(0, 0, W, H); x.strokeStyle = '#7B5E4A'; x.lineWidth = 2; x.strokeRect(16, 16, W - 32, H - 32); x.lineWidth = 1; x.strokeRect(23, 23, W - 46, H - 46);
-    imgs.forEach((s, i) => { const [X, Y, w, h] = cell(i); photo(x, s, 'rect', X, Y, w, h); x.strokeStyle = '#7B5E4A'; x.lineWidth = 1.5; x.strokeRect(X - 4, Y - 4, w + 8, h + 8); });
-    title('Once', '#7B5E4A', "700 40px Fraunces, Georgia, serif", fy - 2);
-    title(spaced(today(), 2), '#7B5E4A', "500 17px Georgia, serif", fy + 34);
-  }
-  onceLogo(x, W, H, ['ivory', 'dots', 'arches'].includes(id) ? '#7B5E4A' : '#fff', 26);
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  imgs.forEach((s, i) => {
+    const Y = top + i * (ph + gap); x.drawImage(s, side, Y, pw, ph);
+    if (gold) { x.strokeStyle = gold; x.lineWidth = 1.6; x.strokeRect(side - 7, Y - 7, pw + 14, ph + 14); }
+  });
+  onceLogo(x, W, H, ink, 18, side, bg);
   return c;
 }
 
@@ -1212,7 +1186,7 @@ function buildStrip(imgs, frame, k = 1) {
   seedRnd(frame + imgs.length);
   if (CUTE[frame]) return cuteStrip(imgs, frame, k);
   if (['admit', 'noir', 'daily', 'cinema', 'board'].includes(frame)) return ticketStrip(imgs, frame, k);
-  return basicStrip(imgs, FRAMES.some(f => f.id === frame) ? frame : 'forest', k);
+  return basicStrip(imgs, FRAMES.some(f => f.id === frame) ? frame : 'wine', k);
 }
 function pickFrame(id) {
   frPick = id;
@@ -1948,16 +1922,11 @@ function updateCount() {
 }
 function refreshStyle() {
   $('pcFrontImg').src = renderCard('front', .42).toDataURL('image/png');
-  $('pcBackImg').src = renderCard('back', .42).toDataURL('image/png');
   $('pcColors').querySelectorAll('.sw').forEach(b => b.setAttribute('aria-checked', b.dataset.id === pc.color));
-  markPicked('pcBacks', pc.back);
 }
 function openStyle() {
   $('pcColors').innerHTML = FRONT_COLORS.map(c => `<button class="sw" type="button" role="radio" aria-checked="false" aria-label="${c.name}" data-id="${c.id}" style="--c:${c.c}"></button>`).join('');
   $('pcColors').querySelectorAll('.sw').forEach(b => b.onclick = () => { pc.color = b.dataset.id; refreshStyle(); });
-  $('pcBacks').innerHTML = BACKS.map(p => gridItem('', p.id, p.name, renderCard('back', .16, { ...pc, back: p.id }), p.id === pc.back)).join('');
-  fitGrid('pcBacks');
-  $('pcBacks').querySelectorAll('.pcItem').forEach(b => b.onclick = () => { pc.back = b.dataset.id; refreshStyle(); });
   refreshStyle(); showStep('pcStyle');
 }
 // the paper color of the holder's inside pages (behind the card and the strip)
