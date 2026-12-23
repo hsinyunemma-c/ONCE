@@ -407,16 +407,16 @@ html.gsap #modes.enter,html.gsap #shapeScreen,html.gsap #countScreen{animation:n
     <div class="row frUse"><button class="start" id="pcStyleNext">Next</button></div>
   </section>
   <section class="filters noteStep hide" id="wrapPick" aria-labelledby="wrapTitle">
-    <h2 id="wrapTitle">Pick a wrapping paper</h2><i class="rule" aria-hidden="true"></i>
+    <h2 id="wrapTitle">Pick a cover</h2><i class="rule" aria-hidden="true"></i>
     <div class="pcGrid" id="wraps" role="radiogroup" aria-labelledby="wrapTitle"></div>
-    <div class="row frUse"><button class="start" id="wrapGo">Wrap it</button></div>
+    <div class="row frUse"><button class="start" id="wrapGo">Make it</button></div>
   </section>
   <section class="filters noteStep hide" id="wrapDone" aria-label="Your wrapped Once">
     <div class="wrapStage">
-      <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="Your card and strip folded into the wrapping paper"></canvas>
+      <canvas id="wrapCv" class="wrapCv" width="720" height="1080" role="img" aria-label="A paper holder opening to show your card on the left and your strip on the right"></canvas>
       <div class="panel hide" id="wrapPanel">
         <p class="pAsk">Your Once is ready.</p>
-        <p class="note">You'll get the strip, your card and the video.</p>
+        <p class="note">You'll get the strip, your card, a picture of the open holder and the video.</p>
         <div class="row"><button class="main" id="allSave">Save or share</button></div>
         <p class="note">On your phone, choose Save Image or Save Video for Photos, or Instagram, Messages, LINE, WhatsApp or Mail.</p>
         <p class="note" id="allNote" aria-live="polite"></p>
@@ -1341,60 +1341,74 @@ function openWraps() {
 }
 // ---- the wrapping video ----
 const ease = t => t < 0 ? 0 : t > 1 ? 1 : t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+// ---- the strip holder: a fold-open paper folder, the card on the left, the strip tucked in on the right ----
+const HW = 300, HH = 600; // one panel of the holder
 function wrapAssets() {
   const card = renderCard('front', .6), strip = stripCanvas || buildStrip(fImgs, frPick);
-  const pw = 820, ph = 820; const paper = document.createElement('canvas'); paper.width = pw; paper.height = ph; pattern(paper.getContext('2d'), pc.wrap, pw, ph, 1.2);
-  const inside = document.createElement('canvas'); inside.width = pw; inside.height = ph; const ix = inside.getContext('2d'); ix.fillStyle = '#F7F1E6'; ix.fillRect(0, 0, pw, ph); addGrain(ix, pw, ph);
-  return { card, strip, paper, inside };
+  // outside cover: the chosen paper, with a small cream label
+  const cover = document.createElement('canvas'); cover.width = HW; cover.height = HH; const cx = cover.getContext('2d');
+  pattern(cx, pc.wrap, HW, HH, 1.1);
+  const lw = 150, lh = 64, lx = (HW - lw) / 2, ly = HH * .42;
+  cx.save(); cx.shadowColor = 'rgba(0,0,0,.18)'; cx.shadowBlur = 8; cx.shadowOffsetY = 2; cx.fillStyle = '#F7F1E6'; cx.fillRect(lx, ly, lw, lh); cx.restore();
+  cx.strokeStyle = '#b8955e'; cx.lineWidth = 1.5; cx.strokeRect(lx + 6, ly + 6, lw - 12, lh - 12);
+  cx.fillStyle = '#3B2A20'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.font = "700 26px 'Playfair Display', Georgia, serif";
+  cx.save(); cx.translate(HW / 2, ly + lh / 2 + 1); cx.fillText('O N C E', 0, 0); cx.restore();
+  // inside pages: cream paper with grain
+  const page = (draw) => { const c = document.createElement('canvas'); c.width = HW; c.height = HH; const x = c.getContext('2d'); x.fillStyle = '#F7F1E6'; x.fillRect(0, 0, HW, HH); addGrain(x, HW, HH); x.strokeStyle = 'rgba(184,149,94,.55)'; x.lineWidth = 1; x.strokeRect(12, 12, HW - 24, HH - 24); draw(x); return c; };
+  const fit = (img, bw, bh) => { const k = Math.min(bw / img.width, bh / img.height); return [img.width * k, img.height * k]; };
+  const corners = (x, X, Y, w, h, d) => { // paper photo corners holding a picture
+    x.fillStyle = '#e9dcc6'; x.strokeStyle = 'rgba(59,42,32,.18)'; x.lineWidth = 1;
+    [[X, Y, 1, 1], [X + w, Y, -1, 1], [X, Y + h, 1, -1], [X + w, Y + h, -1, -1]].forEach(([px, py, sx, sy]) => {
+      x.beginPath(); x.moveTo(px - sx * 4, py - sy * 4); x.lineTo(px + sx * d, py - sy * 4); x.lineTo(px - sx * 4, py + sy * d); x.closePath(); x.fill(); x.stroke();
+    });
+  };
+  const left = page(x => {
+    const [w, h] = fit(card, HW - 64, HH - 120), X = (HW - w) / 2, Y = (HH - h) / 2 - 10;
+    x.save(); x.shadowColor = 'rgba(59,42,32,.22)'; x.shadowBlur = 10; x.shadowOffsetY = 3; x.drawImage(card, X, Y, w, h); x.restore();
+    x.fillStyle = '#7B5E4A'; x.textAlign = 'center'; x.font = "400 15px 'Playfair Display', Georgia, serif"; x.fillText(today(), HW / 2, HH - 34);
+  });
+  const right = page(x => {
+    const [w, h] = fit(strip, HW - 90, HH - 90), X = (HW - w) / 2, Y = (HH - h) / 2;
+    x.save(); x.shadowColor = 'rgba(0,0,0,.22)'; x.shadowBlur = 8; x.shadowOffsetY = 2; x.drawImage(strip, X, Y, w, h); x.restore();
+    corners(x, X, Y, w, h, 26);
+  });
+  return { cover, left, right };
 }
 function drawWrapFrame(x, A, t) {
-  const W = x.canvas.width, H = x.canvas.height, cx = W / 2, cy = H * .46, a = 190;
+  const W = x.canvas.width, H = x.canvas.height, cy = H * .46, top = cy - HH / 2;
   x.fillStyle = '#efe4d3'; x.fillRect(0, 0, W, H); addGrain(x, W, H);
-  const appear = ease(t / .7);
-  x.save(); x.globalAlpha = appear; x.translate(cx, cy); x.scale(.9 + .1 * appear, .9 + .1 * appear);
-  // shadow under the paper
+  const appear = ease(t / .7), open = ease((t - 1.1) / 1.8); // 0 closed .. 1 open
+  const spine = W / 2 - HW / 2 * (1 - open);
+  x.save(); x.globalAlpha = appear;
+  x.translate(W / 2, cy); x.scale(.92 + .08 * appear, .92 + .08 * appear); x.translate(-W / 2, -cy);
+  // shadow under the holder
   x.save(); x.shadowColor = 'rgba(59,42,32,.28)'; x.shadowBlur = 30; x.shadowOffsetY = 12; x.fillStyle = '#F7F1E6';
-  x.fillRect(-a, -a, 2 * a, 2 * a); x.restore();
-  const flaps = [ // hinge a, hinge b, tip (unfolded); start time
-    { p1: [-a, -a], p2: [-a, a], tip: [-2 * a, 0], t0: 2.6 },
-    { p1: [a, -a], p2: [a, a], tip: [2 * a, 0], t0: 3.2 },
-    { p1: [-a, a], p2: [a, a], tip: [0, 2 * a], t0: 3.8 },
-    { p1: [-a, -a], p2: [a, -a], tip: [0, -2 * a], t0: 4.4 }
-  ];
-  const tri = (f, k) => { // k: 0 unfolded .. 1 folded onto the centre
-    const mx = (f.p1[0] + f.p2[0]) / 2, my = (f.p1[1] + f.p2[1]) / 2, dx = f.tip[0] - mx, dy = f.tip[1] - my, s = 1 - 2 * k;
-    x.beginPath(); x.moveTo(f.p1[0], f.p1[1]); x.lineTo(f.p2[0], f.p2[1]); x.lineTo(mx + dx * s, my + dy * s); x.closePath();
-    return s;
-  };
-  const paint = (img, s) => { x.save(); x.clip(); x.drawImage(img, -410, -410, 820, 820); if (s < 0) { x.fillStyle = 'rgba(0,0,0,.06)'; x.fillRect(-410, -410, 820, 820); } x.restore(); x.strokeStyle = 'rgba(59,42,32,.18)'; x.lineWidth = 1; x.stroke(); };
-  // centre square (inside of the paper)
-  x.beginPath(); x.rect(-a, -a, 2 * a, 2 * a); paint(A.inside, 1);
-  flaps.forEach(f => { if (t < f.t0) { const s = tri(f, 0); paint(A.inside, s); } });
-  // the card, then the strip
-  const fit = (img, box) => { const k = Math.min(box / img.width, box / img.height); return [img.width * k, img.height * k]; };
-  const cardIn = ease((t - .8) / .8);
-  if (cardIn > 0) { const [w, h] = fit(A.card, 2 * a * .92); x.save(); x.translate(0, -420 * (1 - cardIn)); x.rotate(.04 * (1 - cardIn)); x.drawImage(A.card, -w / 2, -h / 2, w, h); x.restore(); }
-  const stripIn = ease((t - 1.6) / .8);
-  if (stripIn > 0) { const [w, h] = fit(A.strip, 2 * a * .96); x.save(); x.translate(a * .25, -480 * (1 - stripIn)); x.rotate(-.1); x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 10; x.drawImage(A.strip, -w / 2, -h / 2, w, h); x.restore(); }
-  // folding flaps: inside first, pattern side after the half way
-  flaps.forEach(f => { if (t >= f.t0) { const k = ease((t - f.t0) / .6), s = tri(f, k); paint(s >= 0 ? A.inside : A.paper, s); } });
-  // wax seal
-  const seal = ease((t - 5.0) / .4);
-  if (seal > 0) {
-    const r = 44 * (seal < 1 ? 1 + .25 * Math.sin(seal * Math.PI) : 1);
-    x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 8; x.fillStyle = '#6d1a2b'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.restore();
-    x.strokeStyle = '#c9a86a'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, r * .74, 0, 7); x.stroke();
-    x.fillStyle = '#F2E7D5'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 ${Math.round(r * .9)}px 'Playfair Display', Georgia, serif`; x.fillText('O', 0, 2); x.textBaseline = 'alphabetic';
+  x.fillRect(spine, top, HW, HH); x.restore();
+  // right inside page (under the cover until it opens)
+  x.drawImage(A.right, spine, top, HW, HH);
+  // the cover turns on the spine: outside facing up for the first half, then the inside left page
+  const ang = Math.PI * open, c = Math.cos(ang), w = Math.abs(c) * HW;
+  const lift = Math.sin(ang); // how far the cover stands up
+  if (c > 0) {
+    x.save(); x.shadowColor = 'rgba(0,0,0,' + (.15 + .2 * lift) + ')'; x.shadowBlur = 10 + 20 * lift; x.shadowOffsetX = 6 * lift;
+    x.drawImage(A.cover, spine, top - 10 * lift, w, HH + 20 * lift); x.restore();
+    x.fillStyle = 'rgba(0,0,0,' + (.22 * lift) + ')'; x.fillRect(spine, top - 10 * lift, w, HH + 20 * lift);
+  } else {
+    x.save(); x.shadowColor = 'rgba(0,0,0,' + (.12 + .15 * lift) + ')'; x.shadowBlur = 10 + 16 * lift;
+    x.drawImage(A.left, spine - w, top - 10 * lift, w, HH + 20 * lift); x.restore();
+    x.fillStyle = 'rgba(0,0,0,' + (.18 * lift) + ')'; x.fillRect(spine - w, top - 10 * lift, w, HH + 20 * lift);
   }
+  // the fold in the middle
+  if (open > .5) { const g = x.createLinearGradient(spine - 14, 0, spine + 14, 0); g.addColorStop(0, 'rgba(59,42,32,0)'); g.addColorStop(.5, 'rgba(59,42,32,.16)'); g.addColorStop(1, 'rgba(59,42,32,0)'); x.fillStyle = g; x.fillRect(spine - 14, top, 28, HH); }
   x.restore();
-  const words = ease((t - 5.5) / .6);
-  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', cx, H * .9); x.globalAlpha = 1; }
+  const words = ease((t - 3.6) / .7);
+  if (words > 0) { x.globalAlpha = words; x.fillStyle = '#3B2A20'; x.textAlign = 'center'; x.font = "400 34px 'Playfair Display', Georgia, serif"; x.fillText('Once is forever.', W / 2, H * .9); x.globalAlpha = 1; }
 }
-const WRAP_LEN = 7.2;
+const WRAP_LEN = 5.2;
 async function playWrap(record) {
   if (wrapping) return; wrapping = true;
   const cv = $('wrapCv'), x = cv.getContext('2d'), A = wrapAssets();
-  $('wrapPanel').classList.add('hide'); $('wrapMsg').textContent = 'Wrapping it up…';
+  $('wrapPanel').classList.add('hide'); $('wrapMsg').textContent = 'Putting it together…';
   let rec = null, chunks = [], type = '';
   if (record && window.MediaRecorder && cv.captureStream) {
     type = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
@@ -1420,6 +1434,9 @@ async function cardBlob() {
 }
 async function bundle() {
   const files = [new File([blob], 'once-strip.png', { type: 'image/png' }), new File([await cardBlob()], 'once-card.png', { type: 'image/png' })];
+  // a still of the open holder
+  const hc = document.createElement('canvas'); hc.width = 720; hc.height = 1080; drawWrapFrame(hc.getContext('2d'), wrapAssets(), WRAP_LEN);
+  const hb = await new Promise(r => hc.toBlob(r, 'image/png')); if (hb) files.push(new File([hb], 'once-holder.png', { type: 'image/png' }));
   if (videoBlob) { const ext = videoBlob.type.includes('mp4') ? 'mp4' : 'webm'; files.push(new File([videoBlob], 'once-video.' + ext, { type: videoBlob.type })); }
   return files;
 }
