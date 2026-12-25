@@ -520,9 +520,9 @@ function drawShapeCards() {
     m.innerHTML = '<s></s>'.repeat(N);
   });
 }
-function grab(src, w, h, mirror, W = SHAPES[SHAPE].w, H = SHAPES[SHAPE].h) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const x = c.getContext('2d'), k = Math.max(W / w, H / h), dw = w * k, dh = h * k;
+function grab(src, w, h, mirror, W = SHAPES[SHAPE].w, H = SHAPES[SHAPE].h, into) {
+  const c = into || document.createElement('canvas'); if (c.width !== W) c.width = W; if (c.height !== H) c.height = H;
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); const k = Math.max(W / w, H / h), dw = w * k, dh = h * k;
   if (mirror) { x.translate(W, 0); x.scale(-1, 1); }
   x.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
   return c;
@@ -710,8 +710,10 @@ const FILTERS = [
 let fPick = 'original';
 const clamp = v => v < 0 ? 0 : v > 255 ? 255 : v;
 const NOISE = Float32Array.from({ length: 4096 }, () => Math.random() - .5);
-function applyFilter(src, f, W, H) {
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+function applyFilter(src, f, W, H, into) {
+  // the live view passes the same canvas every frame instead of making a new one
+  const c = into || document.createElement('canvas'); if (c.width !== W) c.width = W; if (c.height !== H) c.height = H;
+  const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; x.clearRect(0, 0, W, H);
   x.drawImage(src, 0, 0, W, H);
   if (f.id === 'original') return c;
   if (f.motion) {
@@ -742,7 +744,7 @@ function applyFilter(src, f, W, H) {
   }
   x.putImageData(im, 0, 0);
   if (f.glow) {
-    const s = document.createElement('canvas'); s.width = Math.max(1, W >> 4); s.height = Math.max(1, H >> 4);
+    const s = into ? liveC('glow', Math.max(1, W >> 4), Math.max(1, H >> 4)) : document.createElement('canvas'); s.width = Math.max(1, W >> 4); s.height = Math.max(1, H >> 4);
     s.getContext('2d').drawImage(c, 0, 0, s.width, s.height);
     x.globalCompositeOperation = 'screen'; x.globalAlpha = f.glow; x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, W, H);
     x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
@@ -855,7 +857,7 @@ function startLive() {
         if (!since) since = t; if (t - since > 1200) cv.classList.add('hide');
         return;
       }
-      x.drawImage(applyFilter(TOG ? togLive(v, cv.width, cv.height, t) : grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height), fById(fPick), cv.width, cv.height), 0, 0);
+      x.drawImage(applyFilter(TOG ? togLive(v, cv.width, cv.height, t) : grab(v, v.videoWidth, v.videoHeight, true, cv.width, cv.height, liveC('cam', cv.width, cv.height)), fById(fPick), cv.width, cv.height, liveC('fx', cv.width, cv.height)), 0, 0);
       if (TOG && TOG.role === 'a') spotOn(x, 0, 0, cv.width, cv.height, 'Your friend', false);
       if (good < 3) {
         // check that the frame really arrived; if this browser draws nothing, show the plain camera
@@ -1219,7 +1221,7 @@ function buildRedo() {
 }
 let finishing = false;
 async function finish() {
-  if (TOG && TOG.role === 'a') { openBgPick(); return; }
+  if (TOG && TOG.role === 'a') { makeFriendPicture(); return; }
   if (TOG && TOG.role === 'b') { togFinishB(); return; }
   if (finishing) return; finishing = true;
   const btn = $('useFilter'); btn.disabled = true; btn.textContent = 'One moment…';
@@ -1414,7 +1416,7 @@ const mkC = (w, h) => { const c = document.createElement('canvas'); c.width = Ma
 const jpg = (c, q) => c.toDataURL('image/jpeg', q);
 function hideTog() { ['bgScreen', 'linkScreen', 'joinScreen'].forEach(id => $(id).classList.add('hide')); }
 function togNoteText() {
-  let t = TOG.role === 'a' ? 'You\'re on the left. Your friend takes the right side later, from the picture you send.' : 'Your friend is on the left. Stay in the middle of your camera.';
+  let t = TOG.role === 'a' ? 'You\'re on the left. Your friend takes the right side later, from the picture you send.' : 'Your friend is on the left and you\'re on the right. Stay in the middle of your camera.';
   if (TOG.role === 'b' && TOG.bg !== 'none' && !SEG) t += ' Getting the background ready…';
   $('togNote').textContent = t;
 }
@@ -1490,8 +1492,8 @@ function togCell(left, right, bg, W, H, rightCut) {
     else {
       // fade the friend's photo in across the middle, so there is no hard line between the two
       const t = mkC(hw, H), tx = t.getContext('2d'); tx.drawImage(right, 0, 0, hw, H);
-      const g = tx.createLinearGradient(0, 0, ov, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-      tx.globalCompositeOperation = 'destination-in'; tx.fillStyle = g; tx.fillRect(0, 0, ov, H); tx.fillStyle = '#000'; tx.fillRect(ov, 0, hw - ov, H);
+      const g = tx.createLinearGradient(0, 0, hw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(1, ov / hw), 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+      tx.globalCompositeOperation = 'destination-in'; tx.fillStyle = g; tx.fillRect(0, 0, hw, H);
       x.drawImage(t, W - hw, 0);
     }
   }
@@ -1521,7 +1523,28 @@ const togFull = (k, W, H) => togCell(side(TOG.aHalf[k], TOG.aMask[k], TOG.bg), s
 const spotLabel = k => TOG.role === 'a' ? 'Your friend' : TOG.role === 'b' && !TOG.half[k] ? 'You' : '';
 // the live camera: your half beside your friend's (or the empty spot)
 let segLast = 0;
+const LIVE = {};
+function liveC(key, w, h) { let c = LIVE[key]; if (!c) c = LIVE[key] = document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; }
 function togLive(v, W, H, t = 0) {
+  const hw = Math.round(W * SPAN), ov = hw * 2 - W;
+  // your own camera, mirrored and cropped to your side
+  const me = liveC('me', hw, H), mx = me.getContext('2d'), vw = v.videoWidth, vh = v.videoHeight, k0 = Math.max(hw / vw, H / vh);
+  mx.setTransform(-1, 0, 0, 1, hw, 0); mx.drawImage(v, (hw - vw * k0) / 2, (H - vh * k0) / 2, vw * k0, vh * k0); mx.setTransform(1, 0, 0, 1, 0, 0);
+  const out = liveC('cell', W, H), x = out.getContext('2d');
+  x.globalCompositeOperation = 'source-over'; x.fillStyle = '#3B2A20'; x.fillRect(0, 0, W, H);
+  if (TOG.role === 'a') { x.drawImage(me, 0, 0); return out; }
+  const kk = Math.min(slotNow(), N - 1), left = TOG.aHalf[kk];
+  if (left) x.drawImage(left, 0, 0, hw, H);
+  // fade yourself in across the middle, the same way the finished photo does
+  const fade = liveC('fade', hw, H), fx = fade.getContext('2d');
+  fx.globalCompositeOperation = 'source-over'; fx.clearRect(0, 0, hw, H); fx.drawImage(me, 0, 0);
+  const g = fx.createLinearGradient(0, 0, hw, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(Math.min(1, ov / hw), 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+  fx.globalCompositeOperation = 'destination-in'; fx.fillStyle = g; fx.fillRect(0, 0, hw, H);
+  fx.globalCompositeOperation = 'source-over';
+  x.drawImage(fade, W - hw, 0);
+  return out;
+}
+function togLiveOld(v, W, H, t = 0) {
   const me = grab(v, v.videoWidth, v.videoHeight, true, Math.round(W * SPAN), H);
   if (TOG.role === 'a') return togCell(me, null, 'none', W, H);
   const k = Math.min(slotNow(), N - 1);
@@ -1627,6 +1650,13 @@ async function readInvite(file) {
   return { n, shape, filter: filter.id, bg: bg.id, halves };
 }
 
+// person A is done: each person keeps their own background, so go straight to the picture for the friend
+function makeFriendPicture() {
+  stopLoop(); $('liveFx').classList.add('hide'); hideTries(); hideStill(); endConfirm();
+  TOG.bg = 'none';
+  try { TOG.invite = makeInvite(); openSendScreen(); }
+  catch (e) { console.error('invite', e); $('note').textContent = 'The picture couldn\'t be made. Tap Next again.'; }
+}
 $('bgUse').onclick = () => {
   const btn = $('bgUse'); if (btn.disabled) return;
   try { TOG.invite = makeInvite(); openSendScreen(); }
@@ -1663,11 +1693,11 @@ $('togJoinIn').onchange = async e => {
   let r = null; try { r = await readInvite(f); } catch (err) { r = null; }
   if (!r) { $('togStartNote').textContent = 'This doesn\'t look like a picture from Once. Pick the one your friend sent, without cropping it.'; return; }
   N = r.n; SHAPE = r.shape; fPick = r.filter; applyShape();
-  TOG = { role: 'b', bg: r.bg, aHalf: r.halves, aMask: [], aCut: [], half: [], bMask: [] };
+  TOG = { role: 'b', bg: 'none', aHalf: r.halves, aMask: [], aCut: [], half: [], bMask: [] };
   $('togStart').classList.add('hide'); $('topBar').classList.remove('hide'); $('app').classList.remove('hide');
   ['booth', 'filters', 'frames', 'result'].forEach(id => $(id).classList.add('hide'));
   joinReady();
-  if (TOG.bg !== 'none') {
+  if (false) {
     $('joinTxt').textContent = 'Getting the background ready… The first time can take a little while.'; $('joinGoRow').classList.add('hide');
     try { await loadSeg(); TOG.aMask = TOG.aHalf.map(c => segMask(c)); TOG.aCut = TOG.aHalf.map((c, k) => side(c, TOG.aMask[k], TOG.bg)); }
     catch (err) { TOG.bg = 'none'; TOG.aCut = []; }
